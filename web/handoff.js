@@ -6,6 +6,8 @@ function saveText(name,text){
 }
 function handoffUI(){
  const qq=$('target').value==='qq';
+ $('online').hidden=!['qq','netease','apple','spotify'].includes($('target').value);
+ $('online').disabled=!current.tracks.some(t=>t.title&&t.artist);
  $('direction').textContent='转到 '+current.targetPlatform;
  $('findLists').hidden=!qq||$('fromList').value==='-1'||library[+$('fromList').value]?.platform==='file';
  $('guide').textContent=qq?'手机 QQ 音乐 → 我的 → 导入外部歌单 → 链接 / 文字。粘贴后核对识别结果，选择新建歌单。实际入口随客户端版本变化。':'复制曲目，按目标 App 支持的方式导入或逐曲添加。没有账号写入权限。';
@@ -111,3 +113,42 @@ function displayAudit(data,{matched,extra,hits}){
  fix.disabled=!missing.length;
  area.replaceChildren(header,text,report,fix)
 }
+
+$('online').onclick=()=>{
+ const target=$('target').value;
+ const label=current.targetPlatform;
+ const rows=current.tracks.filter(t=>t.title&&t.artist);
+ const parts=Math.ceil(rows.length/200);
+ modal('免复制导入 · '+label);
+ const box=$('content'),field=el('input');
+ field.className='dest';field.maxLength=100;field.setAttribute('aria-label','导入歌单标题');
+ field.value='SongPort · '+label;
+ box.append(el('p','将使用第三方 Soundiiz。点击生成后，仅发送本批歌名、艺人、专辑、下方标题及目标平台。链接持有人可查看清单，请勿公开。'),
+  el('small','按完整迁移结果生成，忽略空位和跳过项，不受下方搜索或排序影响。共 '+rows.length+' 首。'+
+   (parts>1?'每批单独确认，可能生成多个歌单，无法保证追加。':'')+
+   (current.status==='preview-only'?' 当前为不完整预览。':'')),field);
+ const consent=el('input'),check=el('label','','decision');
+ consent.type='checkbox';check.append(consent,' 我同意将上述信息交给 Soundiiz 处理');
+ box.append(check,el('p','在 Soundiiz 登录并连接目标账号，核对后确认迁移。SongPort 不接收账号凭据，也不会自动获得导入结果。'));
+ const controls=[];
+ for(let start=0;start<rows.length;start+=200){
+  const batch=rows.slice(start,start+200);
+  const part=1+start/200;
+  const status=el('small');
+  const send=btn('生成导入链接 · 第 '+part+' / '+parts+' 批（'+batch.length+' 首）',async()=>{
+   if(!consent.checked||!field.value.trim())return;
+   send.disabled=true;send.dataset.busy='1';status.textContent='正在生成临时链接…';
+   const tracks=batch.map(t=>({title:t.title,artists:t.artists?.length?t.artists:t.artist.split(' / '),album:t.album||''}));
+   try{
+    const result=await (await post('/handoff',{consent:true,target,title:field.value.trim()+(parts>1?' '+part:''),tracks})).json();
+    const a=el('a','在 Soundiiz 继续 → '+label,'outlink');
+    a.href=result.shareUrl;a.target='_blank';a.rel='noopener noreferrer';
+    send.replaceWith(a);
+    status.textContent='已准备 '+result.nbTracks+' 首，链接有效至 '+new Date(result.expiresAt*1000).toLocaleString()+'。尚未确认写入，请在完成后回到此页核验。';
+   }catch(e){send.disabled=!consent.checked;delete send.dataset.busy;status.textContent=e.message}
+  });
+  send.disabled=true;controls.push(send);box.append(send,status)
+ }
+ const sync=()=>controls.forEach(b=>b.disabled=!consent.checked||!field.value.trim()||!!b.dataset.busy);
+ consent.onchange=field.oninput=sync;
+};

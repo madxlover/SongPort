@@ -21,7 +21,7 @@
 <div id="handoff">
 <div class="bar"><strong id="direction"></strong><small>需在目标 App 确认</small></div>
 <p id="guide"></p>
-<div class="actions"><button id="findLists">找 QQ 同名清单</button><button id="prepare">① 复制导入批次</button><button id="verify">② 导入后核验</button></div>
+<div class="actions"><button id="online">免复制导入 ↗</button><button id="findLists">找 QQ 同名清单</button><button id="prepare">复制文本</button><button id="verify">导入后核验</button></div>
 <div id="outcome"></div></div>
 <div id="routeHint"></div><div class="actions"><button id="resolveRows">检查版本与缺项</button><button id="report">下载核对报告</button></div>
 </section><div id="pair"><select id="a" aria-label="歌单 A"></select><button id="swap" aria-label="交换歌单">⇄</button><select id="b" aria-label="歌单 B"></select></div>
@@ -31,7 +31,7 @@
 <div class="bar tools"><input type="search" id="search" placeholder="搜索歌曲、歌手、专辑" aria-label="搜索"><select id="filter" aria-label="筛选"><option value="">所有歌曲</option><option value="dup">疑似重复</option><option value="unique">保留首次</option></select><select id="sort" aria-label="排序"><option value="position">原始顺序</option><option value="title">按歌名</option><option value="artist">按歌手</option><option value="seconds">时长降序</option></select><button id="copy">复制清单</button><button id="exportBtn" class="primary">导出 ↓</button></div>
 <div class="bar"><div id="count"></div><button id="back">＋ 添加歌单</button></div><div id="tracks"></div><div class="pager"><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></div>
 </section>
-<footer>SongPort　·　V0.4 <span>只整理歌单信息，不下载音乐</span></footer>
+<footer>SongPort　·　V0.5 <span>只整理歌单信息，不下载音乐</span></footer>
 </main>
 <dialog><div class="bar"><h2 id="modalTitle"></h2><button id="close" aria-label="关闭">×</button></div><div id="content"></div></dialog><div id="toast" role="status" hidden></div>
 <script src="/engine.js"></script><script src="/files.js"></script><script src="/bridge.js"></script><script src="/app.js"></script><script src="/handoff.js"></script></html>

@@ -67,3 +67,7 @@ progress{width:52%;height:8px;accent-color:#087f6c;margin-top:12px}progress:not(
 .batch{height:130px}#outcome:not(:empty){border-top:1px solid #bad8cd;padding-top:12px;margin-top:12px}
 #outcome button{display:inline-flex;margin:2px}
 @media(max-width:720px){#handoff{padding:12px}#handoff .actions button{flex:auto;padding:10px 5px}#transfer>.actions{flex-wrap:wrap}#handoff .bar{flex-wrap:wrap}}
+#handoff #online,.outlink{background:#08715e;color:white;border-radius:12px;padding:10px 14px}
+#handoff #prepare{color:#116357;background:white}
+.outlink{display:block;margin:14px 0 6px;text-decoration:none;text-align:center}
+#content .decision input{accent-color:#08715e}

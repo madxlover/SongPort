@@ -1,5 +1,6 @@
 *
 !requirements-base.txt
+!soundiiz.py
 !catalog.py
 !server.py
 !jobs.py

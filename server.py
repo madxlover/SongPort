@@ -12,6 +12,8 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 
 import playlist
 import catalog
+import soundiiz
+from urllib.error import HTTPError
 from jobs import Jobs, ROOT
 from workbook import excel
 
@@ -22,6 +24,7 @@ async def lifespan(app):
                 max(30,min(900,int(os.getenv('RESULT_TTL','300')))))
     app.state.jobs = jobs
     app.state.rates = {}
+    app.state.imports = []
     app.state.excel = asyncio.Lock()
     app.state.lookup = asyncio.Semaphore(2)
     tasks = [asyncio.create_task(jobs.cleanup())]
@@ -66,7 +69,7 @@ async def guard(request: Request, call_next):
         if request.headers.get('content-type','').split(';')[0].lower()!='application/json':
             return error('只接受 JSON 请求。',415)
         size = request.headers.get('content-length','')
-        if len(size)>9 or not size.isdigit() or not 0<int(size)<=(12000000 if request.url.path=='/excel' else 8192):
+        if len(size)>9 or not size.isdigit() or not 0<int(size)<=({'/excel':12000000,'/handoff':512000}.get(request.url.path,8192)):
             return error('请求过大或缺少长度。',413)
     if request.method=='POST' or request.url.path.startswith('/jobs/'):
         if not allowed(request):
@@ -83,7 +86,7 @@ async def health():
     ok = all(not t.done() for t in app.state.tasks)
     try: app.state.jobs.db.execute('SELECT 1').fetchone()
     except Exception: ok = False
-    return JSONResponse({'ok':ok,'version':'0.4','browser':app.state.jobs.browser},status_code=200 if ok else 503)
+    return JSONResponse({'ok':ok,'version':'0.5','browser':app.state.jobs.browser},status_code=200 if ok else 503)
 
 
 @app.post('/resolve')
@@ -141,6 +144,30 @@ async def lookup(request: Request):
             return {'songs':songs}
         except Exception:
             return error('来源暂时无法查询，可保留原名或跳过。',502)
+
+
+@app.post('/handoff')
+async def handoff(request:Request):
+    if not request.headers.get('origin'):
+        return error('请从 SongPort 页面操作。',403)
+    try:
+        payload=soundiiz.payload(await request.json())
+    except (ValueError,TypeError,KeyError):
+        return error('请确认授权发送，检查标题和曲目。每批最多 200 首。',400)
+    now=time.monotonic()
+    recent=app.state.imports
+    recent[:]=[t for t in recent if now-t<60]
+    if len(recent)>=10:
+        return error('服务请求较多，请一分钟后再试。',429)
+    recent.append(now)
+    try:
+        return await asyncio.to_thread(soundiiz.create,payload)
+    except HTTPError as exc:
+        if exc.code==429:
+            return error('Soundiiz 请求频繁，请稍后再试。',429)
+        return error('目标或清单被 Soundiiz 拒绝，可使用文本导入。',502)
+    except Exception:
+        return error('无法确认临时链接，请稍后重试或使用文本导入。',502)
 
 
 @app.post('/excel')

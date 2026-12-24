@@ -38,6 +38,19 @@ class WebTest(unittest.TestCase):
             self.assertEqual(self.c.post('/catalog',json={'platform':'other','title':'A'}).status_code,400)
             lookup.assert_called_once()
 
+    def test_handoff_consent_and_limit(self):
+        data=dict(title='test',target='qq',tracks=[dict(title='Test',artists=['Example'])])
+        headers={'origin':'https://songs.example'}
+        with patch('soundiiz.create',return_value={'nbTracks':1}) as create:
+            self.assertEqual(self.c.post('/handoff',json=data).status_code,403)
+            self.assertEqual(self.c.post('/handoff',json=data,headers=headers).status_code,400)
+            create.assert_not_called()
+            data['consent']=True
+            for _ in range(10):
+                self.assertEqual(self.c.post('/handoff',json=data,headers=headers).status_code,200)
+            self.assertEqual(self.c.post('/handoff',json=data,headers=headers).status_code,429)
+            self.assertEqual(create.call_count,10)
+
     def test_limit(self):
         with patch('server.time.time',return_value=3000):
             for _ in range(12):
