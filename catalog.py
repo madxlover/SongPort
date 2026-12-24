@@ -37,3 +37,18 @@ def search(platform, title):
                            seconds=song.get('interval') or (song.get('duration') or 0)/1000,
                            platform=platform))
     return result
+
+
+def qq_lists(title):
+    query = {'req': {'module': 'music.search.SearchCgiService',
+                     'method': 'DoSearchForQQMusicDesktop',
+                     'param': dict(query=title, search_type=3, num_per_page=10, page_num=1)}}
+    req = Request('https://u.y.qq.com/cgi-bin/musicu.fcg', json.dumps(query).encode(),
+                  {'Content-Type':'application/json'})
+    with urlopen(req, timeout=8) as response:
+        data = json.load(response)
+    if data.get('code') != 0 or data['req'].get('code') != 0:
+        raise ValueError('unavailable')
+    return [dict(id=str(r['dissid']),name=r['dissname'],count=r['song_count'])
+            for r in data['req']['data']['body']['songlist']['list'][:10]
+            if str(r['dissid']).isdigit()]

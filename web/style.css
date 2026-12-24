@@ -60,3 +60,10 @@ progress{width:52%;height:8px;accent-color:#087f6c;margin-top:12px}progress:not(
 @media(max-width:900px){.routing{grid-template-columns:1fr 1fr;gap:8px}.routing #reverse{grid-area:3/1/4/3;padding:4px}.routing select{font-size:12px;padding:9px 4px}#tabs button{font-size:12px;padding:10px 0}}
 
 #content details{margin:6px 0 14px;font-size:13px;color:#0b7561}#content details input{width:100%;border:1px solid #cededb;padding:10px;margin-top:6px;border-radius:8px}summary{cursor:pointer}#content strong{display:block;margin-top:24px}
+#handoff{background:#e7f6ef;border:1px solid #c8e6dc;border-radius:18px;padding:18px;margin:15px 0}
+#handoff p{font-size:14px;margin:7px 0;color:#345f58}
+#handoff .actions{flex-wrap:wrap}#handoff button{background:white;border:1px solid #c5e4d9}#handoff #prepare{background:#06775f;color:white}
+.batch,.dest{width:100%;border:1px solid #bcd7ce;border-radius:10px;padding:11px;margin:10px 0;font:inherit}
+.batch{height:130px}#outcome:not(:empty){border-top:1px solid #bad8cd;padding-top:12px;margin-top:12px}
+#outcome button{display:inline-flex;margin:2px}
+@media(max-width:720px){#handoff{padding:12px}#handoff .actions button{flex:auto;padding:10px 5px}#transfer>.actions{flex-wrap:wrap}#handoff .bar{flex-wrap:wrap}}

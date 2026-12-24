@@ -136,7 +136,7 @@ function chooseCatalog(preferred){
 function setupRoute(){
  $('fromList').replaceChildren(...library.map((d,i)=>new Option(d.name,i)));
  if(library.length>1)$('fromList').add(new Option('全部合并（排除参考清单）',-1));
- $('target').value=targets[library[1]?.platform]?library[1].platform:'other';
+ $('target').value=targets[library[1]?.platform]?library[1].platform:library[0].platform==='qq'?'netease':'qq';
  chooseCatalog()
 }
 function replan(){
@@ -147,6 +147,18 @@ function replan(){
  const rows=a===-1?SongEngine.merge(parsed.groups,$('prefer').value):parsed.all.map(r=>r.item);
  const ref=library[b];
  plan=SongEngine.plan(rows,ref?.tracks);
+ if(ref){
+  const index=new Map();
+  for(const t of ref.tracks){
+   const k=Bridge.base(t.title);
+   if(!index.has(k))index.set(k,[]);
+   index.get(k).push(t);
+  }
+  for(const x of plan){
+   if(!x.target)x.options=Bridge.candidates(x.source,index.get(Bridge.base(x.source.title))||[]).map(o=>o.track);
+   if(x.options.length&&!x.target)x.status='review';
+  }
+ }
  routePreview=[...input,ref].filter(s=>s?.status==='preview-only');
  $('reverse').disabled=!ref||a===-1;
  $('policy').disabled=!ref;
@@ -164,6 +176,7 @@ function showPlan(){
  for(const [title,n] of [['来源',plan.length],['已匹配或确认',checked],['将导出',rows.length]]){
    const box=el('div','','metric');box.append(el('small',title),el('strong',String(n)));$('kpis').append(box)
  }
+ handoffUI();
  $('tip').textContent='生成 '+label+' 迁移清单，不会写入账号。'+(ref?'待复核 '+plan.filter(x=>x.status==='review').length+' 首，参考清单未找到 '+plan.filter(x=>x.status==='missing').length+' 首。':'')+' 报告包含所有来源行。';
  $('search').disabled=$('sort').disabled=$('policy').value==='blank'&&ref;
  if($('sort').disabled){$('search').value='';$('sort').value='position'}
@@ -192,7 +205,7 @@ $('resolveRows').onclick=()=>{
    const select=el('select');select.setAttribute('aria-label','候选版本 '+t.title);
    select.add(new Option('按缺省规则处理','default'));
    select.add(new Option('单独跳过','skip'));
-   x.options.forEach((v,i)=>select.add(new Option(v.title+' — '+v.artist+' · '+(v.album||'未知专辑')+' · '+duration(v.seconds),i)));
+   x.options.forEach((v,i)=>select.add(new Option(Bridge.rate(t,v).reason+' · '+v.title+' — '+v.artist+' · '+(v.album||'未知专辑')+' · '+duration(v.seconds),i)));
    select.value=x.target?String(x.options.indexOf(x.target)):x.status==='skip'?'skip':'default';
    select.onchange=()=>{
     x.target=x.options[+select.value]||null;
@@ -220,10 +233,10 @@ $('resolveRows').onclick=()=>{
      try{
       const {songs}=await (await post('/catalog',{platform:dest,title:SongEngine.baseName(t.title)||t.title})).json();
       if(!songs.length){find.textContent='未搜到候选，可跳过或保留原名';return}
-      for(const r of songs){
+      for(const r of songs.sort((a,b)=>Bridge.rate(t,b).score-Bridge.rate(t,a).score)){
        const idx=x.options.length;
        x.options.push(r);
-       select.add(new Option('搜索 · '+r.title+' — '+r.artist+' · '+(r.album||'未知专辑')+' · '+duration(r.seconds),idx))
+       select.add(new Option('搜索 · '+Bridge.rate(t,r).reason+' · '+r.title+' — '+r.artist+' · '+(r.album||'未知专辑')+' · '+duration(r.seconds),idx))
       }
       find.textContent='新增 '+songs.length+' 个候选，请在上方选择';
       select.focus()

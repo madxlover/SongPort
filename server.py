@@ -83,7 +83,7 @@ async def health():
     ok = all(not t.done() for t in app.state.tasks)
     try: app.state.jobs.db.execute('SELECT 1').fetchone()
     except Exception: ok = False
-    return JSONResponse({'ok':ok,'version':'0.3','browser':app.state.jobs.browser},status_code=200 if ok else 503)
+    return JSONResponse({'ok':ok,'version':'0.4','browser':app.state.jobs.browser},status_code=200 if ok else 503)
 
 
 @app.post('/resolve')
@@ -135,6 +135,8 @@ async def lookup(request: Request):
         return error('查询繁忙，请稍后再试。',429)
     async with app.state.lookup:
         try:
+            if data.get('kind')=='playlist' and platform=='qq':
+                return {'lists':await asyncio.to_thread(catalog.qq_lists,title.strip())}
             songs = await asyncio.to_thread(catalog.search, platform, title.strip())
             return {'songs':songs}
         except Exception:
@@ -161,7 +163,7 @@ async def workbook(request:Request):
 @app.get('/{file}')
 async def asset(file:str='index.html'):
     if file=='engine.js': return FileResponse(ROOT/'mini'/'engine.js',media_type='text/javascript')
-    if file not in ('index.html','app.js','files.js','style.css','sea.svg'):
+    if file not in ('index.html','app.js','files.js','bridge.js','handoff.js','style.css','sea.svg'):
         return error('页面不存在。',404)
     return FileResponse(ROOT/'web'/file)
 
