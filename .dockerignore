@@ -1,5 +1,6 @@
 *
 !requirements-base.txt
+!catalog.py
 !server.py
 !jobs.py
 !worker.py
@@ -9,3 +10,5 @@
 !netease.py
 !web/
 !web/**
+!mini/
+!mini/engine.js

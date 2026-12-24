@@ -11,6 +11,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 
 import playlist
+import catalog
 from jobs import Jobs, ROOT
 from workbook import excel
 
@@ -22,6 +23,7 @@ async def lifespan(app):
     app.state.jobs = jobs
     app.state.rates = {}
     app.state.excel = asyncio.Lock()
+    app.state.lookup = asyncio.Semaphore(2)
     tasks = [asyncio.create_task(jobs.cleanup())]
     for lane in ([0,0,1] if jobs.browser else [0,0]):
         tasks.append(asyncio.create_task(jobs.loop(lane)))
@@ -81,7 +83,7 @@ async def health():
     ok = all(not t.done() for t in app.state.tasks)
     try: app.state.jobs.db.execute('SELECT 1').fetchone()
     except Exception: ok = False
-    return JSONResponse({'ok':ok,'version':'0.2','browser':app.state.jobs.browser},status_code=200 if ok else 503)
+    return JSONResponse({'ok':ok,'version':'0.3','browser':app.state.jobs.browser},status_code=200 if ok else 503)
 
 
 @app.post('/resolve')
@@ -120,6 +122,25 @@ async def status(token:str):
     return JSONResponse({k:row[k] for k in ('state','done','total')},status_code=202)
 
 
+@app.post('/catalog')
+async def lookup(request: Request):
+    try:
+        data = await request.json()
+        platform, title = data['platform'], data['title']
+        if platform not in ('qq','netease') or not isinstance(title,str) or not 1 <= len(title.strip()) <= 160:
+            raise ValueError()
+    except (ValueError, TypeError, KeyError):
+        return error('请选择网易云或 QQ 音乐并检查歌名。',400)
+    if app.state.lookup.locked():
+        return error('查询繁忙，请稍后再试。',429)
+    async with app.state.lookup:
+        try:
+            songs = await asyncio.to_thread(catalog.search, platform, title.strip())
+            return {'songs':songs}
+        except Exception:
+            return error('来源暂时无法查询，可保留原名或跳过。',502)
+
+
 @app.post('/excel')
 async def workbook(request:Request):
     lock=app.state.excel
@@ -128,7 +149,7 @@ async def workbook(request:Request):
         try:
             rows = await request.json()
             if not isinstance(rows,list) or not 1<=len(rows)<=30000 or any(
-                not isinstance(r,list) or len(r)!=6 or any(type(x) not in (str,int) or len(str(x))>32767 for x in r) for r in rows):
+                not isinstance(r,list) or len(r) not in (6,7) or any(type(x) not in (str,int) or len(str(x))>32767 for x in r) for r in rows):
                 raise ValueError()
             data = await asyncio.to_thread(excel,rows)
             return Response(data,media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
@@ -139,7 +160,8 @@ async def workbook(request:Request):
 @app.get('/')
 @app.get('/{file}')
 async def asset(file:str='index.html'):
-    if file not in ('index.html','app.js','style.css','sea.svg'):
+    if file=='engine.js': return FileResponse(ROOT/'mini'/'engine.js',media_type='text/javascript')
+    if file not in ('index.html','app.js','files.js','style.css','sea.svg'):
         return error('页面不存在。',404)
     return FileResponse(ROOT/'web'/file)
 

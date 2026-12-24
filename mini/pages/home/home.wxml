@@ -1,0 +1,14 @@
+<view class="hero">
+ <text class="brand">SongPort · 歌单港</text>
+ <view class="title">合并收藏，找出差异</view>
+ <textarea value="{{text}}" bindinput="input" maxlength="200000" placeholder="每行一首：歌名 - 歌手，或输入一个完整公开歌单链接"/>
+ <view class="bar"><button wx:if="{{!names.length}}" bindtap="demo">体验示例</button><button class="main" loading="{{busy}}" disabled="{{busy || names.length===2}}" bindtap="add">添加歌单 {{names.length ? 'B':'A'}}</button></view>
+</view>
+<view wx:for="{{names}}" wx:key="index" class="row"><text>{{index ? 'B':'A'}} · {{item}}</text><button size="mini" data-i="{{index}}" bindtap="remove">移除</button></view>
+<view class="warn">{{warning}}</view>
+<view class="bar" wx:if="{{names.length===2}}"><button wx:for="{{labels}}" wx:key="*this" class="{{index===mode?'main':''}}" bindtap="change" data-i="{{index}}">{{item}}</button></view>
+<view wx:if="{{names.length}}">
+ <view class="row"><text>{{labels[mode]}} · {{count}} 首</text><button size="mini" disabled="{{!count}}" bindtap="copy">复制全部结果</button></view>
+ <view wx:for="{{rows}}" wx:key="index" class="track">{{page*30+index+1}}　{{item}}</view>
+ <view class="bar" wx:if="{{count>30}}"><button disabled="{{!page}}" data-step="-1" bindtap="turn">上一页</button><button disabled="{{(page+1)*30>=count}}" data-step="1" bindtap="turn">下一页</button></view>
+</view>

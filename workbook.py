@@ -8,10 +8,10 @@ def excel(rows):
     wb=Workbook(write_only=True)
     sheet=wb.create_sheet('SongPort')
     sheet.freeze_panes='B2'
-    for k,width in zip('ABCDEF',[10,44,36,44,14,24]):
+    for k,width in zip('ABCDEFG',[10,44,36,44,14,24,42]):
         sheet.column_dimensions[k].width=width
     for row in rows:
-        if not isinstance(row,list) or len(row)!=6: raise ValueError()
+        if not isinstance(row,list) or len(row) not in (6,7): raise ValueError()
         cells=[]
         for value in row:
             cell=WriteOnlyCell(sheet,value=str(value))

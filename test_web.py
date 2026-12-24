@@ -31,6 +31,13 @@ class WebTest(unittest.TestCase):
         self.assertEqual(self.c.get('/healthz').json()['browser'],False)
         self.assertEqual(self.post('https://www.kugou.com/yy/special/single/123.html').status_code,503)
 
+    def test_catalog(self):
+        with patch('catalog.search', return_value=[{'title':'A'}]) as lookup:
+            r=self.c.post('/catalog', json={'platform':'netease','title':'A'})
+            self.assertEqual(r.json()['songs'][0]['title'],'A')
+            self.assertEqual(self.c.post('/catalog',json={'platform':'other','title':'A'}).status_code,400)
+            lookup.assert_called_once()
+
     def test_limit(self):
         with patch('server.time.time',return_value=3000):
             for _ in range(12):

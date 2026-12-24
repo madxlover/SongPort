@@ -1,4 +1,4 @@
-# SongPort V0.2 部署和运营
+# SongPort V0.3 部署和运营
 
 ## 最小部署
 
@@ -31,3 +31,5 @@ docker compose logs --tail 50 app
 ## 验证
 
 运行 python -m pip install -r requirements-dev.txt、python -B -m unittest 和 node --test。新任务 API 见 README。默认本机地址 http://127.0.0.1:8765 。重启后若浏览器未保存任务编号，重新提交相同链接可复用尚未过期的任务。
+
+新增 POST /catalog 按用户操作发起单首元数据搜索，仅允许网易云和 QQ，两个并发槽，与其他 POST 共享频控。公开运营前需核对来源许可、隐私告知和接口稳定性。未开通商业收款。
