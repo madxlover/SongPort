@@ -1,0 +1,47 @@
+services:
+  app:
+    build: .
+    init: true
+    restart: unless-stopped
+    mem_limit: 768m
+    pids_limit: 80
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m
+    environment:
+      TRUSTED_PROXY: 172.29.86.2
+      PUBLIC_ORIGIN: https://${DOMAIN:?Set DOMAIN first}
+    volumes:
+      - tasks:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u;u.urlopen('http://127.0.0.1:8765/healthz',timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN first}
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      default:
+        ipv4_address: 172.29.86.2
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - config:/config
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.29.86.0/24
+volumes:
+  tasks:
+  certificates:
+  config:

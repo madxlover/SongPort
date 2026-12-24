@@ -23,7 +23,7 @@ def track(row, pos, migu):
                 seconds=duration/(1 if migu else 1000) or None)
 
 
-def migu(pid, fetch=read):
+def migu(pid, fetch=read, progress=None):
     def data(path):
         d = json.loads(fetch('https://app.c.nf.migu.cn/'+path))
         if d.get('code') != '000000':
@@ -44,6 +44,7 @@ def migu(pid, fetch=read):
             raise ValueError('Repeated page; verify source')
         pages.add(signature)
         rows.extend(track(s,start+i,True) for i,s in enumerate(songs,1))
+        if progress: progress(len(rows),total)
     return dict(name=meta['title'],expected=total,tracks=rows)
 
 

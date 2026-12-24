@@ -4,9 +4,11 @@
 
 ![SongPort](web/sea.svg)
 
-## 本地启动
+## V0.2 本地启动
 
-需要 Python 3.10+。酷狗与波点的网页解析还需本机安装 Google Chrome。
+生产部署选项、资源限制和上线检查见 [DEPLOY.md](DEPLOY.md)。
+
+需要 Python 3.11+。酷狗与波点的网页解析还需本机安装 Google Chrome。
 
 ```sh
 python -m pip install -r requirements.txt
@@ -30,6 +32,7 @@ python -B server.py
 
 ```sh
 python -B playlist.py "https://music.163.com/playlist?id=歌单数字ID" --out private/result.json
+python -m pip install -r requirements-dev.txt
 python -B -m unittest
 node --test
 ```
@@ -43,3 +46,5 @@ node --test
 ## 致谢与许可
 
 平台适配思路参考 [GoMusic](https://github.com/Bistutu/GoMusic)。本项目代码采用 [MIT 许可证](LICENSE)，不授予第三方平台数据、音乐或商标的权利。请遵守各平台使用条款。
+
+服务将规范化歌单入口、进度和短期结果保存在 SQLite，成功结果默认缓存 5 分钟，最多 30 份，过期记录定期删除。相同公开歌单请求复用同一任务。POST /resolve 现在返回任务编号（HTTP 202），客户端需通过 GET /jobs/{编号} 轮询，完成时返回 HTTP 200。

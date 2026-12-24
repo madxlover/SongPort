@@ -1,0 +1,16 @@
+{
+    servers {
+        timeouts {
+            read_header 10s
+            read_body 30s
+            idle 60s
+        }
+    }
+}
+{$DOMAIN} {
+    encode gzip
+    request_body {
+        max_size 12MB
+    }
+    reverse_proxy app:8765
+}

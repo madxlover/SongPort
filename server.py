@@ -1,83 +1,153 @@
-import io, json, sys, threading, argparse
+import argparse
+import asyncio
+import os
+import time
+from contextlib import asynccontextmanager
 from pathlib import Path
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit
+
+import uvicorn
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse, JSONResponse, Response
+
 import playlist
+from jobs import Jobs, ROOT
+from workbook import excel
 
-ROOT = Path(__file__).resolve().parent
-sys.path.append(str(ROOT/'private/tools'))
-slots = threading.BoundedSemaphore(3)
-assets = {'/':'index.html','/app.js':'app.js','/style.css':'style.css','/sea.svg':'sea.svg'}
 
-def excel(rows):
-    from openpyxl import Workbook
-    from openpyxl.cell import WriteOnlyCell
-    if not isinstance(rows,list) or len(rows)>30000:
-        raise ValueError()
-    wb=Workbook(write_only=True)
-    sheet=wb.create_sheet('SongPort')
-    sheet.freeze_panes='B2'
-    for k,width in zip('ABCDEF',[10,44,36,44,14,24]):
-        sheet.column_dimensions[k].width=width
-    for row in rows:
-        if not isinstance(row,list) or len(row)!=6: raise ValueError()
-        cells=[]
-        for value in row:
-            cell=WriteOnlyCell(sheet,value=str(value))
-            cell.data_type='s'
-            cells.append(cell)
-        sheet.append(cells)
-    buf=io.BytesIO()
-    wb.save(buf)
-    return buf.getvalue()
+@asynccontextmanager
+async def lifespan(app):
+    jobs = Jobs(Path(os.getenv('DATA_DIR', ROOT/'runtime')), os.getenv('BROWSER_ENABLED','1')=='1',
+                max(30,min(900,int(os.getenv('RESULT_TTL','300')))))
+    app.state.jobs = jobs
+    app.state.rates = {}
+    app.state.excel = asyncio.Lock()
+    tasks = [asyncio.create_task(jobs.cleanup())]
+    for lane in ([0,0,1] if jobs.browser else [0,0]):
+        tasks.append(asyncio.create_task(jobs.loop(lane)))
+    app.state.tasks = tasks
+    try:
+        yield
+    finally:
+        for task in tasks: task.cancel()
+        await asyncio.gather(*tasks,return_exceptions=True)
+        jobs.db.close()
 
-class Handler(BaseHTTPRequestHandler):
-    def log_message(self,*args): pass
 
-    def send(self,body,kind='application/json',status=200):
-        if not isinstance(body,bytes):
-            body=json.dumps(body,ensure_ascii=False).encode()
-        self.send_response(status)
-        self.send_header('Content-Type',kind)
-        self.send_header('Content-Length',str(len(body)))
-        self.send_header('Cache-Control','no-store')
-        self.send_header('X-Content-Type-Options','nosniff')
-        self.send_header('Content-Security-Policy',"default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'")
-        self.end_headers()
-        self.wfile.write(body)
+app = FastAPI(lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
 
-    def do_GET(self):
-        name=assets.get(self.path.partition('?')[0])
-        if not name: return self.send({},status=404)
-        kind={'html':'text/html; charset=utf-8','js':'text/javascript; charset=utf-8','css':'text/css; charset=utf-8','svg':'image/svg+xml'}[name.split('.')[-1]]
-        self.send((ROOT/'web'/name).read_bytes(),kind)
 
-    def do_POST(self):
-        if self.headers.get('Origin') not in (None,'http://'+self.headers.get('Host','')) or self.headers.get_content_type()!='application/json':
-            return self.send({},status=403)
-        if not slots.acquire(False): return self.send({'error':'已有多个任务运行，请稍后重试。'},status=429)
+def error(message,status):
+    return JSONResponse({'error':message},status_code=status)
+
+
+def allowed(request):
+    now = int(time.time()/60)
+    rates = request.app.state.rates
+    if rates.get('window') != now:
+        rates.clear()
+        rates['window'] = now
+    read = request.method=='GET'
+    ip = request.client.host if request.client else 'unknown'
+    key = (ip,read)
+    rates[key] = rates.get(key,0)+1
+    return rates[key] <= (240 if read else 12)
+
+
+@app.middleware('http')
+async def guard(request: Request, call_next):
+    if request.method=='POST':
+        origin = request.headers.get('origin')
+        expected = os.getenv('PUBLIC_ORIGIN') or f"{request.url.scheme}://{request.headers.get('host','')}"
+        if origin and origin != expected:
+            return error('来源不匹配，请从本站重新打开。',403)
+        if request.headers.get('content-type','').split(';')[0].lower()!='application/json':
+            return error('只接受 JSON 请求。',415)
+        size = request.headers.get('content-length','')
+        if len(size)>9 or not size.isdigit() or not 0<int(size)<=(12000000 if request.url.path=='/excel' else 8192):
+            return error('请求过大或缺少长度。',413)
+    if request.method=='POST' or request.url.path.startswith('/jobs/'):
+        if not allowed(request):
+            return error('请求过于频繁，请一分钟后重试。',429)
+    response = await call_next(request)
+    response.headers.update({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
+        'Referrer-Policy':'no-referrer','Content-Security-Policy':
+        "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"})
+    return response
+
+
+@app.get('/healthz')
+async def health():
+    ok = all(not t.done() for t in app.state.tasks)
+    try: app.state.jobs.db.execute('SELECT 1').fetchone()
+    except Exception: ok = False
+    return JSONResponse({'ok':ok,'version':'0.2','browser':app.state.jobs.browser},status_code=200 if ok else 503)
+
+
+@app.post('/resolve')
+async def enqueue(request: Request):
+    try:
+        link = (await request.json())['url']
+        if not isinstance(link,str) or len(link)>4096 or any(ord(c)<32 for c in link):
+            raise ValueError()
+        source,pid = playlist.source(link)
+        u = urlsplit(link)
+        if source=='netease':
+            link='https://music.163.com/playlist?id='+pid
+        elif source=='migu':
+            link='https://music.migu.cn/v5/#/playlist?playlistId='+pid
+        else:
+            key={'bodian':'playlistId','qishui':'playlist_id','kuwo':'pid'}.get(source)
+            link='https://'+u.netloc+u.path+('?' + key + '=' + pid if key else '')
+        token = app.state.jobs.submit(source,pid,link)
+        return JSONResponse({'job':token},status_code=202)
+    except NotImplementedError:
+        return error('此部署未启用浏览器解析，请使用本地完整版。',503)
+    except OverflowError:
+        return error('队列已满，请稍后重试。',429)
+    except (TypeError,KeyError,ValueError):
+        return error('请粘贴受支持的公开歌单完整网址，短链请先在浏览器打开。',400)
+
+
+@app.get('/jobs/{token}')
+async def status(token:str):
+    row = app.state.jobs.get(token)
+    if not row: return error('任务已过期，请重新解析。',404)
+    if row['state']=='ready':
+        return Response(row['result'],media_type='application/json')
+    if row['state']=='failed':
+        return error('获取失败，请检查歌单是否公开或稍后重试。',422)
+    return JSONResponse({k:row[k] for k in ('state','done','total')},status_code=202)
+
+
+@app.post('/excel')
+async def workbook(request:Request):
+    lock=app.state.excel
+    if lock.locked(): return error('表格生成中，请稍后重试。',429)
+    async with lock:
         try:
-            size=int(self.headers.get('Content-Length','0'))
-            if not 0<size<=(8192 if self.path=='/resolve' else 12000000): raise ValueError()
-            data=json.loads(self.rfile.read(size))
-            if self.path=='/excel':
-                return self.send(excel(data),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-            if self.path!='/resolve': return self.send({},status=404)
-            link=data['url']
-            try: playlist.source(link)
-            except ValueError:
-                return self.send({'error':'暂不支持此链接。请用公开歌单的完整网址，短链接请先在浏览器打开。'},status=400)
-            result=playlist.resolve(link)
-            if not result['tracks']: raise ValueError()
-            self.send(result)
-        except (BrokenPipeError,ConnectionResetError): pass
+            rows = await request.json()
+            if not isinstance(rows,list) or not 1<=len(rows)<=30000 or any(
+                not isinstance(r,list) or len(r)!=6 or any(type(x) not in (str,int) or len(str(x))>32767 for x in r) for r in rows):
+                raise ValueError()
+            data = await asyncio.to_thread(excel,rows)
+            return Response(data,media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
         except Exception:
-            self.send({'error':'未能完成处理，请检查歌单是否公开、链接是否正确，或稍后重试。'},status=422)
-        finally:
-            slots.release()
+            return error('表格格式有误或数据过大。',422)
+
+
+@app.get('/')
+@app.get('/{file}')
+async def asset(file:str='index.html'):
+    if file not in ('index.html','app.js','style.css','sea.svg'):
+        return error('页面不存在。',404)
+    return FileResponse(ROOT/'web'/file)
+
 
 if __name__=='__main__':
     cli=argparse.ArgumentParser()
     cli.add_argument('--host',default='127.0.0.1')
-    cli.add_argument('--port',type=int,default=8765)
+    cli.add_argument('--port',type=int,default=int(os.getenv('PORT','8765')))
     args=cli.parse_args()
-    ThreadingHTTPServer((args.host,args.port),Handler).serve_forever()
+    uvicorn.run(app,host=args.host,port=args.port,access_log=False,
+                forwarded_allow_ips=os.getenv('TRUSTED_PROXY',''),limit_concurrency=60)

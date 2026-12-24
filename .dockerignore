@@ -1,0 +1,11 @@
+*
+!requirements-base.txt
+!server.py
+!jobs.py
+!worker.py
+!workbook.py
+!playlist.py
+!extra.py
+!netease.py
+!web/
+!web/**

@@ -88,14 +88,14 @@ def kuwo(pid, page):
     return dict(name=html.unescape(name[1]),tracks=rows)
 
 
-def resolve(link):
+def resolve(link, progress=None):
     platform, pid = source(link)
     if platform=='netease':
-        data=netease.resolve(pid)
+        data=netease.resolve(pid, progress=progress)
     elif platform in ('bodian','kugou'):
         data=extra.browser_list(platform,pid)
     elif platform in ('migu','qishui'):
-        data = {'migu':extra.migu,'qishui':extra.qishui}[platform](pid)
+        data = extra.migu(pid, progress=progress) if platform=='migu' else extra.qishui(pid)
     elif platform=='qq':
         url='https://c.y.qq.com/qzone/fcg-bin/fcg_ucc_getcdinfo_byids_cp.fcg?type=1&json=1&utf8=1&onlysong=0&disstid='+pid+'&format=json'
         with urlopen(Request(url,headers={'Referer':'https://y.qq.com/'}),timeout=15) as r:

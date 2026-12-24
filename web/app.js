@@ -12,9 +12,14 @@ const limit=50,storage='songport-v1';
 function notify(s){clearTimeout(timer);$('toast').textContent=s;$('toast').hidden=false;timer=setTimeout(()=>$('toast').hidden=true,3000)}
 function modal(title,text=''){$('modalTitle').textContent=title;$('content').textContent=text;dialog.showModal()}
 $('close').onclick=()=>dialog.close();
-$('help').onclick=()=>modal('使用指南','1. 复制公开歌单的完整网页地址，粘贴后点击解析。短链接请先在浏览器打开，复制跳转后的地址。\n\n2. 网易云、QQ、咪咕和波点按来源数量核对。酷我、酷狗和汽水仅提供预览，可能不完整。酷狗请使用电脑端精选辑地址。无需提供登录信息。\n\n3. 按歌名、歌手或专辑搜索。查重依据为相同歌名和歌手，版本不同会保留。导出包含所有符合筛选的结果，不限当前页。\n\n历史记录仅在本浏览器保存最近 10 个歌单的标题和入口。封面为示意插画。当前版本不写入 Apple Music。');
-for(const [name,color,mark] of Object.values(sources)){
- const s=el('span'),i=el('i',mark);i.style.backgroundColor=color;s.append(i,name);$('platforms').append(s);
+$('help').onclick=()=>modal('使用指南','1. 复制公开歌单的完整网页地址，粘贴后点击解析。短链接请先在浏览器打开，复制跳转后的地址。\n\n2. 网易云、QQ、咪咕和波点按来源数量核对。酷我、酷狗和汽水仅提供预览，可能不完整。酷狗请使用电脑端精选辑地址。无需提供登录信息。\n\n3. 按歌名、歌手或专辑搜索。查重依据为相同歌名和歌手，版本不同会保留。导出包含所有符合筛选的结果，不限当前页。\n\n解析时服务会短期保存任务和结果，默认成功后缓存 5 分钟。历史记录仅在本浏览器保存最近 10 个歌单的标题和入口。封面为示意插画。当前版本不写入 Apple Music。');
+fetch('/healthz').then(r=>r.json()).then(h=>{
+ if(!h.browser){
+  for(const id of ['kugou','bodian'])document.getElementById('src-'+id)?.remove();
+ }
+}).catch(()=>{});
+for(const [id,[name,color,mark]] of Object.entries(sources)){
+ const s=el('span'),i=el('i',mark);s.id='src-'+id;i.style.backgroundColor=color;s.append(i,name);$('platforms').append(s);
 }
 demos.forEach(([id,name,url],idx)=>{
  const b=btn('',()=>load(url,idx)),t=el('div',name);b.className='card';t.append(el('small',sources[id][0]));b.append(el('div','','cover art'+idx),t,el('b','↗'));$('cards').append(b)
@@ -42,7 +47,24 @@ async function load(raw,idx=0){
  busy=true;$('link').value=url;$('link').readOnly=true;$('submit').disabled=true;$('submit').textContent='解析中…';$('message').textContent='正在读取公开曲目信息，大歌单需要一些时间。';
  $('results').hidden=true;window.scrollTo(0,0);
  try{
- const d=await (await post('/resolve',{url})).json();current=d;
+ const {job}=await (await post('/resolve',{url})).json();
+ const bar=$('progress');bar.hidden=false;bar.removeAttribute('value');
+ let d;
+ for(;;){
+  const response=await fetch('/jobs/'+job);
+  const state=await response.json();
+  if(!response.ok)throw Error(state.error||'解析失败');
+  if(response.status===200){d=state;break}
+  if(state.total){
+   bar.max=state.total;bar.value=state.done;
+   $('message').textContent='正在核对歌曲信息 · '+state.done+' / '+state.total+' 首';
+  }else{
+   bar.removeAttribute('value');
+   $('message').textContent=state.state==='queued'?'已排队，等待解析…':'正在读取公开曲目…';
+  }
+  await new Promise(resolve=>setTimeout(resolve,1100));
+ }
+ current=d;
  const seen=new Set();dups=new Set();
  for(const r of d.tracks){const k=key(r);if(seen.has(k))dups.add(k);seen.add(k)}
  const preview=d.status==='preview-only';
@@ -54,7 +76,7 @@ async function load(raw,idx=0){
  try{const entry={name:d.name,count:d.count,url:clean(url,d),idx};localStorage.setItem(storage,JSON.stringify([entry,...recent().filter(r=>r.url!==entry.url)].slice(0,10)))}catch{}
  $('results').scrollIntoView({block:'start'});
  }catch(e){$('message').textContent=e.message;$('samples').hidden=false}
- finally{busy=false;$('link').readOnly=false;$('submit').disabled=false;$('submit').textContent='解析歌单　→'}
+ finally{$('progress').hidden=true;busy=false;$('link').readOnly=false;$('submit').disabled=false;$('submit').textContent='解析歌单　→'}
 }
 document.querySelector('form').onsubmit=e=>{e.preventDefault();load($('link').value)};
 function update(){

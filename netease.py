@@ -29,7 +29,7 @@ def fetch(path, **fields):
     return data
 
 
-def resolve(link, request=fetch):
+def resolve(link, request=fetch, progress=None):
     pid = playlist_id(link)
     p = request('v6/playlist/detail', id=pid, n=100)['playlist']
     ids = [str(item['id']) for item in p['trackIds']]
@@ -49,9 +49,11 @@ def resolve(link, request=fetch):
 
     collect(p.get('tracks') or [])
     needed = list(dict.fromkeys(k for k in ids if k not in records))
+    if progress: progress(len(ids)-len(needed),len(ids))
     for start in range(0,len(needed),50):
         batch = [{'id':int(k)} for k in needed[start:start+50]]
         collect(request('v3/song/detail', c=json.dumps(batch,separators=(',',':')))['songs'])
+        if progress: progress(sum(k in records for k in ids),len(ids))
     missing = [i for i,k in enumerate(ids,1) if k not in records]
     if missing:
         raise ValueError(f'Missing positions: {missing}')
