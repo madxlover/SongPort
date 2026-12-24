@@ -4,16 +4,6 @@ function saveText(name,text){
  link.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));
  link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000)
 }
-function handoffUI(){
- const qq=$('target').value==='qq';
- $('online').hidden=!['qq','netease','apple','spotify'].includes($('target').value);
- $('online').disabled=!current.tracks.some(t=>t.title&&t.artist);
- $('direction').textContent='转到 '+current.targetPlatform;
- $('findLists').hidden=!qq||$('fromList').value==='-1'||library[+$('fromList').value]?.platform==='file';
- $('guide').textContent=qq?'手机 QQ 音乐 → 我的 → 导入外部歌单 → 链接 / 文字。粘贴后核对识别结果，选择新建歌单。实际入口随客户端版本变化。':'复制曲目，按目标 App 支持的方式导入或逐曲添加。没有账号写入权限。';
- $('outcome').replaceChildren();
- $('prepare').disabled=!Bridge.lines(current.tracks).length;
-}
 function batches(rows){
  const chunks=Bridge.batches(rows);
  modal('导入 '+current.targetPlatform,'按迁移清单顺序生成，忽略空行与跳过项，不受下方搜索及排序影响。请先核对版本，勿重复提交。');
@@ -55,6 +45,14 @@ $('verify').onclick=()=>{
  modal('核对目标歌单','请使用导入后新建的目标歌单公开完整链接，或选择从目标端导出的文件。按全部来源行核对，含主动跳过项。结果只说明清单相似度。');
  const input=el('input');input.placeholder='目标歌单完整链接';input.className='dest';
  const file=el('input');file.type='file';file.accept='.txt,.csv,.json,.xlsx';file.className='dest';
+ const scope=el('select');
+ scope.add(new Option('全部来源 · '+expected.length+' 首','all'));
+ if(flow?.rows.length){
+  const n=flow.part;
+  const rows=flow.rows.slice(200*n,200*n+200);
+  scope.add(new Option('仅本批 · '+rows.length+' 首','part'));
+  if(flow.opened.includes(n))scope.value='part'
+ }
  const msg=el('small'),box=$('content');
  const go=btn('开始核对',async()=>{
   go.disabled=true;msg.textContent='正在核对…';
@@ -75,16 +73,18 @@ $('verify').onclick=()=>{
     if(data.platform!==target&&target!=='other')throw Error('链接与所选目标平台不符');
    }else data=await SongFiles.read(file.files[0]);
    if(!go.isConnected||!dialog.open)return;
-   const result=Bridge.audit(expected,data.tracks);
-   dialog.close();displayAudit(data,result)
+   const partial=scope.value==='part';
+   const result=Bridge.audit(partial?flow.rows.slice(200*flow.part,200*flow.part+200):expected,data.tracks);
+   result.partial=partial
+   dialog.close();displayAudit(data,result);finishCheck(result)
   }catch(e){msg.textContent=e.message}
   finally{go.disabled=false}
  });
- box.append(input,file,go,msg)
+ box.append(scope,input,file,go,msg)
 };
-function displayAudit(data,{matched,extra,hits}){
+function displayAudit(data,{matched,extra,hits,partial:batchOnly}){
  const area=$('outcome'),partial=data.status==='preview-only'||routePreview.length;
- const skipped=i=>plan[i-1].status==='skip';
+ const skipped=i=>!batchOnly&&plan[i-1].status==='skip';
  const missing=matched.filter(x=>!x.hit&&!skipped(x.no));
  const output=[['源序','预期歌名','预期歌手','预期秒数','目标序','目标歌名','目标歌手','目标秒数','状态','原因','相对次序','主动跳过','覆盖范围']];
  const scope=partial?'部分预览':'所提供清单';
@@ -113,42 +113,205 @@ function displayAudit(data,{matched,extra,hits}){
  fix.disabled=!missing.length;
  area.replaceChildren(header,text,report,fix)
 }
-
-$('online').onclick=()=>{
- const target=$('target').value;
- const label=current.targetPlatform;
- const rows=current.tracks.filter(t=>t.title&&t.artist);
- const parts=Math.ceil(rows.length/200);
- modal('免复制导入 · '+label);
- const box=$('content'),field=el('input');
- field.className='dest';field.maxLength=100;field.setAttribute('aria-label','导入歌单标题');
- field.value='SongPort · '+label;
- box.append(el('p','将使用第三方 Soundiiz。点击生成后，仅发送本批歌名、艺人、专辑、下方标题及目标平台。链接持有人可查看清单，请勿公开。'),
-  el('small','按完整迁移结果生成，忽略空位和跳过项，不受下方搜索或排序影响。共 '+rows.length+' 首。'+
-   (parts>1?'每批单独确认，可能生成多个歌单，无法保证追加。':'')+
-   (current.status==='preview-only'?' 当前为不完整预览。':'')),field);
- const consent=el('input'),check=el('label','','decision');
- consent.type='checkbox';check.append(consent,' 我同意将上述信息交给 Soundiiz 处理');
- box.append(check,el('p','在 Soundiiz 登录并连接目标账号，核对后确认迁移。SongPort 不接收账号凭据，也不会自动获得导入结果。'));
- const controls=[];
- for(let start=0;start<rows.length;start+=200){
-  const batch=rows.slice(start,start+200);
-  const part=1+start/200;
-  const status=el('small');
-  const send=btn('生成导入链接 · 第 '+part+' / '+parts+' 批（'+batch.length+' 首）',async()=>{
-   if(!consent.checked||!field.value.trim())return;
-   send.disabled=true;send.dataset.busy='1';status.textContent='正在生成临时链接…';
-   const tracks=batch.map(t=>({title:t.title,artists:t.artists?.length?t.artists:t.artist.split(' / '),album:t.album||''}));
-   try{
-    const result=await (await post('/handoff',{consent:true,target,title:field.value.trim()+(parts>1?' '+part:''),tracks})).json();
-    const a=el('a','在 Soundiiz 继续 → '+label,'outlink');
-    a.href=result.shareUrl;a.target='_blank';a.rel='noopener noreferrer';
-    send.replaceWith(a);
-    status.textContent='已准备 '+result.nbTracks+' 首，链接有效至 '+new Date(result.expiresAt*1000).toLocaleString()+'。尚未确认写入，请在完成后回到此页核验。';
-   }catch(e){send.disabled=!consent.checked;delete send.dataset.busy;status.textContent=e.message}
-  });
-  send.disabled=true;controls.push(send);box.append(send,status)
+// Keep third-party authentication in its own origin. No polling of the external window.
+const resumeKey='songport:pending:1';
+let flow=null;
+function flowReset(){
+ flow=null;
+ $('agree').checked=false;
+ $('outcome').replaceChildren();
+}
+function purgeCheckpoint(){
+ try{
+  const s=JSON.parse(sessionStorage.getItem(resumeKey));
+  if(s&&!(s.expires>Date.now())){sessionStorage.removeItem(resumeKey);$('resume').hidden=true}
+ }catch{}
+}
+setInterval(purgeCheckpoint,60000);
+function clearFlow(){
+ flowReset();
+ try{sessionStorage.removeItem(resumeKey)}catch{}
+ $('resume').hidden=true;
+}
+function markStep(n){
+ [...$('steps').children].forEach((item,i)=>{
+  item.className=i<n?'done':i===n?'active':'';
+  if(i===n)item.setAttribute('aria-current','step');else item.removeAttribute('aria-current')
+ })
+}
+function checkpoint(task){
+ if(task!==flow)return;
+ const rows=task.rows.map(({title,artist,album,seconds,position})=>({title,artist,album,seconds,position}));
+ const snapshot={target:task.target,title:task.title,rows,opened:task.opened,
+  expires:task.expires,part:task.part,preview:task.preview};
+ try{
+  sessionStorage.removeItem(resumeKey);
+  sessionStorage.setItem(resumeKey,JSON.stringify(snapshot));
+  return true
+ }catch{return false}
+}
+function handoffUI(){
+ const id=$('target').value,src=library[+$('fromList').value];
+ const rows=current.tracks.filter(r=>r.title&&r.artist);
+ const online=['qq','netease','apple','spotify'].includes(id);
+ const name=src&&src.platform!=='file'?src.name:'SongPort · '+current.targetPlatform;
+ const title=name.slice(0,100);
+ const signature=JSON.stringify([id,$('fromList').value,$('catalog').value,rows.map(r=>[r.title,r.artist,r.album,r.seconds,r.position]),routePreview.length]);
+ if(!flow||signature!==flow.signature){
+  flowReset();
+  flow={target:id,rows,signature,title,opened:[],part:0,links:[],preview:!!routePreview.length};
+  $('transferName').value=title;
  }
- const sync=()=>controls.forEach(b=>b.disabled=!consent.checked||!field.value.trim()||!!b.dataset.busy);
- consent.onchange=field.oninput=sync;
+ $('fast').hidden=!online;
+ $('findLists').hidden=id!=='qq'||!src||src.platform==='file';
+ const sourceLabel=src?platformName(src):'合并清单';
+ const artistCount=new Set(rows.map(r=>r.artist)).size;
+ const detail=$('sourceDetail');
+ detail.replaceChildren(el('div','','cover art1'));
+ const description=el('div',src?.name||'多份歌单');
+ description.append(el('small',sourceLabel+' · '+rows.length+' 首 · '+artistCount+' 组艺人'));
+ detail.append(description);
+ $('direction').textContent=online?'迁移到 '+current.targetPlatform:'导出到 '+current.targetPlatform;
+ $('handoffCount').textContent=rows.length+' / '+plan.length+' 首';
+ $('warningRoute').textContent=[
+  routePreview.length?'含不完整的预览清单。':'',
+  rows.length!==plan.length?'本次不发送 '+(plan.length-rows.length)+' 个空位或跳过项。':'',
+  !online?'此目标仅支持文本交接，请在目标 App 中自行导入。':''
+ ].join('');
+ $('refBadge').textContent=+$('catalog').value>=0?'使用参考歌单':'可选';
+ $('prepare').disabled=!rows.length;
+ const partCount=Math.ceil(rows.length/200);
+ $('split').replaceChildren();
+ if(partCount>1){
+  const picker=el('select');picker.setAttribute('aria-label','选择迁移批次');
+  for(let i=0;i<partCount;i++)
+   picker.add(new Option('第 '+(i+1)+' 批 · '+(i*200+1)+'–'+Math.min(rows.length,(i+1)*200)+' 首'+(flow.opened.includes(i)?' · 已打开':''),i));
+  picker.selectedIndex=flow.part;
+  picker.onchange=()=>{flow.part=picker.selectedIndex;flow.message='';flow.checked='';$('outcome').replaceChildren();$('agree').checked=false;paintFlow()};
+  $('split').append(picker,el('small','每批最多 200 首，逐批确认，可能生成多个歌单。'))
+ }
+ paintFlow()
+}
+function paintFlow(){
+ if(!flow)return;
+ const task=flow,i=task.part;
+ const link=task.links[i];
+ if(task.links[i]&&task.links[i].expiresAt*1000<=Date.now()){
+  task.links[i]=null;
+  $('agree').checked=false;
+  task.message='链接已过期。若已导入可直接核验，未导入请重新确认。'
+ }
+ const valid=link&&link.expiresAt*1000>Date.now();
+ const opened=task.opened.includes(i);
+ const title=$('transferName').value.trim();
+ const batch=task.rows.slice(i*200,i*200+200);
+ markStep(task.checked?3:opened||valid?2:1);
+ $('guide').textContent='在新窗口连接目标账号并确认，本页保留。返回后可核对导入结果。';
+ $('online').disabled=!!task.pending||!batch.length||!title||(!valid&&!$('agree').checked);
+ $('online').textContent=task.pending?'准备中…':valid?'继续在 Soundiiz 确认 ↗':'发送 '+batch.length+' 首并继续 ↗';
+ $('transferName').disabled=!!task.pending||task.links.some(Boolean)||task.opened.length>0;
+ $('agree').disabled=!!task.pending||!!valid;
+ $('split').querySelectorAll('select').forEach(s=>s.disabled=!!task.pending);
+ $('flowState').textContent=task.message||'';
+ $('jumpCheck').hidden=!opened&&!valid;
+ const card=$('returnCard');
+ $('jumpCheck').textContent=task.rows.length>200?'核验本批结果':'我已导入，去核验';
+ card.hidden=!(valid||opened||task.checked);
+ card.replaceChildren();
+ if(!card.hidden){
+  const status=task.checked?'已核对本次清单':opened?'已打开授权页 · 等待核验':'链接已准备 · 待打开';
+  card.append(el('strong',status),el('p',task.checked?task.checked:
+   'SongPort 不会收到写入回执。已在目标平台确认？请用新歌单链接或文件核验，勿重复导入。'));
+  if(valid){
+   const a=el('a','手动打开 Soundiiz ↗');a.href=link.shareUrl;a.target='_blank';a.rel='noopener noreferrer';
+   a.onclick=()=>{openedPart(task,i);setTimeout(()=>{if(flow===task)paintFlow()},0)};
+   card.append(a,el('small',' 有效至 '+new Date(link.expiresAt*1000).toLocaleString()))
+  }
+  if(task.rows.length>200)card.append(el('small','核验时请选择对应批次，切换批次不会自动发送。'));
+ }
+}
+function openedPart(task,i){
+ if(task!==flow)return;
+ $('resume').hidden=true;
+ if(!task.opened.includes(i))task.opened.push(i);
+ task.expires=Date.now()+86400000;
+ task.message=checkpoint(task)?'进度已暂存在此标签页。':'存储空间不足，请勿刷新此页。';
+ const opt=$('split').querySelector('select')?.options[i];
+ if(opt&&!opt.text.includes('已打开'))opt.text+=' · 已打开';
+}
+function finishCheck(result){
+ if(!flow)return;
+ flow.checked='匹配 '+result.hits+' / '+result.matched.length+' 首。详情见下方核验报告。';
+ if(flow.rows.length<=200){try{sessionStorage.removeItem(resumeKey)}catch{}}
+ paintFlow();$('outcome').scrollIntoView({block:'center'})
+}
+$('transferName').oninput=$('agree').onchange=paintFlow;
+$('jumpCheck').onclick=()=>$('verify').click();
+$('online').onclick=async()=>{
+ const task=flow;
+ if(!task||task.pending)return;
+ const i=task.part;
+ let link=task.links[i];
+ const reuse=link&&link.expiresAt*1000>Date.now();
+ if(!reuse&&link){task.links[i]=null;$('agree').checked=false;task.message='链接已过期，请重新确认后再发送。';paintFlow();return}
+ if(!reuse&&!$('agree').checked){paintFlow();return}
+ const title=$('transferName').value.trim();
+ if(!title)return;
+ const batch=task.rows.slice(i*200,i*200+200);
+ if(!batch.length)return;
+ const features=matchMedia('(min-width: 800px)').matches?
+  'popup,width=560,height=740,left='+Math.max(0,Math.round(screenX+(outerWidth-560)/2))+
+  ',top='+Math.max(0,Math.round(screenY+(outerHeight-740)/2)):'';
+ let popup;
+ try{
+  popup=window.open('about:blank','_blank',features);
+  if(popup){
+   popup.opener=null;
+   popup.document.title='SongPort · 正在准备';
+   popup.document.body.textContent='正在准备 Soundiiz 导入页，请稍候…';
+  }
+ }catch{popup?.close();popup=null}
+ task.pending=true;task.message='';task.title=title;paintFlow();
+ try{
+  if(!reuse){
+   const tracks=batch.map(t=>({title:t.title,artists:t.artists?.length?t.artists:t.artist.split(' / '),album:t.album||''}));
+   link=await (await post('/handoff',{consent:true,target:task.target,
+    title:title+(task.rows.length>200?' '+(i+1):''),tracks})).json();
+   task.links[i]=link;
+   if(flow===task)$('agree').checked=false;
+  }
+  if(flow!==task){popup?.close();return}
+  if(popup&&!popup.closed){
+   popup.location.replace(link.shareUrl);
+   openedPart(task,i)
+  }else task.message='窗口没有打开，请点下方链接继续，无需重新发送。'
+ }catch(e){
+  popup?.close();task.message=e.message||'暂时无法连接，请尝试文本导入。'
+ }finally{
+  task.pending=false;
+  if(task===flow)paintFlow()
+ }
 };
+window.addEventListener('focus',()=>{if(flow&&view==='transfer')paintFlow()});
+function resumePrompt(){
+ let saved;
+ try{saved=JSON.parse(sessionStorage.getItem(resumeKey))}catch{return}
+ if(!saved)return;
+ if(!(saved.expires>Date.now())||!Array.isArray(saved.rows)||!saved.rows.length||
+    !['qq','netease','apple','spotify'].includes(saved.target)){clearFlow();return}
+ const banner=$('resume');
+ const resume=btn('恢复并核对',()=>{
+  if(saved.expires<=Date.now()){purgeCheckpoint();return}
+  if(busy||library.length){notify('请在空工作台恢复');return}
+  const data={name:saved.title,platform:'file',tracks:saved.rows,count:saved.rows.length,
+   status:saved.preview?'preview-only':'file'};
+  add(data);resetView();$('target').value=saved.target;chooseCatalog(-1);setView('transfer');
+  Object.assign(flow,{title:saved.title,opened:saved.opened,part:saved.part,expires:saved.expires});
+  $('transferName').value=saved.title;
+  flow.message='已恢复待核验曲目。为保护隐私，未保存外部链接。';
+  handoffUI();banner.hidden=true;$('handoff').scrollIntoView({block:'center'});
+ });
+ banner.append(el('span','有一份待核验清单 · '+saved.rows.length+' 首'),resume,btn('忘记',()=>{sessionStorage.removeItem(resumeKey);banner.hidden=true}));
+ banner.hidden=false;
+}
+resumePrompt();

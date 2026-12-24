@@ -39,7 +39,7 @@ def payload(data):
 
 def create(body):
     request = Request(ENDPOINT, json.dumps(body,ensure_ascii=False).encode(),
-                      {'Content-Type':'application/json','User-Agent':'SongPort/0.5'})
+                      {'Content-Type':'application/json','User-Agent':'SongPort/0.6'})
     with build_opener(NoRedirect).open(request,timeout=15) as response:
         d = json.loads(response.read(65536))
     if not isinstance(d,dict) or d.get('status')!='success' or d.get('nbTracks')!=len(body['tracklist']):

@@ -1,29 +1,40 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SongPort · 歌单港</title><link rel="stylesheet" href="/style.css">
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SongPort · 歌单港</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/flow.css">
 <header><a href="/" class="brand"><svg width="37" height="37" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#087f6c"/><path d="M8 21v-4m6 10V11m6 21V7m6 19V12m6 11v-6" stroke="white" stroke-width="3" stroke-linecap="round"/></svg>SongPort</a><nav><button id="hist">◷　历史记录</button><button id="help">使用指南</button></nav></header>
-<main>
+<main><div id="resume" hidden></div>
 <section id="hero">
 <div class="intro"><div class="eyebrow">SONGPORT　 /　 歌单港</div>
-<h1>把喜欢的歌单，<br>收进你的<span>音乐库。</span></h1>
-<p>合并、去重、对比，打包迁移并核对结果。</p>
-<form><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"><path d="M10 14l4-4m-5 1-4 4a4 4 0 0 0 6 6l4-4m0-4 4-4a4 4 0 0 0-6-6L9 7"/></svg><textarea id="link" required rows="1" placeholder="粘贴歌单链接，每行一个" aria-label="歌单链接"></textarea><button class="primary" id="submit">导入歌单 →</button></form>
+<h1>换个音乐平台，<br><span>歌单一起带走。</span></h1>
+<p>导入公开歌单或本地文件，整理后再迁移。</p>
+<div id="quick"><label for="quickTarget">我要</label><select id="quickTarget" aria-label="导入后前往"><option value="auto">迁移歌单 · 自动推荐目标</option><option value="qq">转到 QQ 音乐</option><option value="netease">转到网易云音乐</option><option value="apple">转到 Apple Music</option><option value="spotify">转到 Spotify</option><option value="library">只整理和导出</option></select></div><form><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"><path d="M10 14l4-4m-5 1-4 4a4 4 0 0 0 6 6l4-4m0-4 4-4a4 4 0 0 0-6-6L9 7"/></svg><textarea id="link" required rows="1" placeholder="粘贴歌单链接，每行一个" aria-label="歌单链接"></textarea><button class="primary" id="submit">开始 →</button></form>
 <div class="actions"><button id="pick">↑ 导入文件</button><input hidden type="file" multiple id="files" accept=".txt,.xlsx,.json,.csv"><button id="try">体验合并与对比 ↗</button></div>
 <progress hidden id="progress" aria-label="解析进度"></progress><div id="message" role="status"></div></div>
 </section>
 <div id="platforms"></div>
-<section id="samples"><div class="bar"><h2>试试这些歌单</h2><small>点击示例，体验解析</small></div><div id="cards"></div></section>
+<section id="samples"><div class="bar"><h2>试试这些歌单</h2><small>无需登录 · 点击即可体验</small></div><div id="cards"></div></section>
 <section id="results" hidden>
 <div class="bar"><h2>我的歌单 <small id="num"></small></h2><button id="clear">清空工作台</button></div>
 <div id="sources"></div><div class="bar modes"><div id="tabs"><button data-view="all">曲目库</button><button data-view="merge">合并去重</button><button data-view="diff">歌单对比</button><button data-view="transfer">跨平台</button></div>
 <select id="rules" aria-label="匹配规则"><option value="smart">智能匹配</option><option value="strict">严格匹配</option><option value="text">仅歌名与歌手</option></select></div>
 <section id="transfer" hidden>
-<div class="routing"><label>来源歌单<select id="fromList"></select></label><button id="reverse" aria-label="交换迁移方向">⇄</button><label>目标平台<select id="target"></select></label>
-<label>目标参考清单<select id="catalog"></select></label><label>未确认的歌曲<select id="policy"><option value="skip">跳过并记入报告</option><option value="blank">原位置留空</option><option value="original">保留原歌名待搜索</option></select></label></div>
+<ol id="steps"><li>选择歌单</li><li>确认迁移</li><li>目标端授权</li><li>核对结果</li></ol>
+<div id="desk"><div id="sourceDetail"></div>
+<div class="routing"><label>来源歌单<select id="fromList"></select></label><button id="reverse" aria-label="交换迁移方向">⇄</button><label>目标平台<select id="target"></select></label></div>
+<div id="warningRoute"></div>
 <div id="handoff">
-<div class="bar"><strong id="direction"></strong><small>需在目标 App 确认</small></div>
+<div class="bar"><strong id="direction"></strong><small id="handoffCount"></small></div>
+<div id="fast">
+<label class="songname">新歌单名称<input id="transferName" maxlength="100"></label>
+<div id="split"></div>
 <p id="guide"></p>
-<div class="actions"><button id="online">免复制导入 ↗</button><button id="findLists">找 QQ 同名清单</button><button id="prepare">复制文本</button><button id="verify">导入后核验</button></div>
+<label class="authorize"><input type="checkbox" id="agree"><span>同意将本批标题、歌名、歌手、专辑及目标平台交给 Soundiiz 处理。链接有效 24 小时，请勿公开。本标签页暂存待核验曲目，最长 24 小时。</span></label>
+<div class="actions"><button id="online">打开授权窗口 ↗</button><button id="jumpCheck">我已导入，去核验</button></div>
+<div id="flowState" role="status"></div></div>
+<div id="returnCard" hidden></div>
+<div class="actions"><button id="prepare">复制或下载文本</button><button id="verify">核对目标歌单</button><button id="report">下载清单报告</button></div>
 <div id="outcome"></div></div>
-<div id="routeHint"></div><div class="actions"><button id="resolveRows">检查版本与缺项</button><button id="report">下载核对报告</button></div>
+<details id="advanced"><summary>版本匹配与缺项处理 <small id="refBadge"></small></summary>
+<div class="refgrid"><label>参考歌单<select id="catalog"></select></label><label>未确认的歌曲<select id="policy"><option value="skip">跳过并记入报告</option><option value="blank">原位置留空</option><option value="original">保留原歌名待搜索</option></select></label></div>
+<div id="routeHint"></div><div class="actions"><button id="resolveRows">检查版本与缺项</button><button id="findLists">找 QQ 同名清单</button></div></details></div>
 </section><div id="pair"><select id="a" aria-label="歌单 A"></select><button id="swap" aria-label="交换歌单">⇄</button><select id="b" aria-label="歌单 B"></select></div>
 <div id="kpis"></div><div id="mergeOptions"><select id="prefer" aria-label="优先策略"><option value="first">优先先导入的版本</option><option value="rich">优先信息完整的版本</option></select><button id="review">复核重复组 →</button></div>
 <small id="tip"></small>
@@ -31,7 +42,7 @@
 <div class="bar tools"><input type="search" id="search" placeholder="搜索歌曲、歌手、专辑" aria-label="搜索"><select id="filter" aria-label="筛选"><option value="">所有歌曲</option><option value="dup">疑似重复</option><option value="unique">保留首次</option></select><select id="sort" aria-label="排序"><option value="position">原始顺序</option><option value="title">按歌名</option><option value="artist">按歌手</option><option value="seconds">时长降序</option></select><button id="copy">复制清单</button><button id="exportBtn" class="primary">导出 ↓</button></div>
 <div class="bar"><div id="count"></div><button id="back">＋ 添加歌单</button></div><div id="tracks"></div><div class="pager"><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></div>
 </section>
-<footer>SongPort　·　V0.5 <span>只整理歌单信息，不下载音乐</span></footer>
+<footer>SongPort　·　V0.6 <span>只整理歌单信息，不下载音乐</span></footer>
 </main>
 <dialog><div class="bar"><h2 id="modalTitle"></h2><button id="close" aria-label="关闭">×</button></div><div id="content"></div></dialog><div id="toast" role="status" hidden></div>
 <script src="/engine.js"></script><script src="/files.js"></script><script src="/bridge.js"></script><script src="/app.js"></script><script src="/handoff.js"></script></html>

@@ -12,7 +12,7 @@ const limit=50,storage='songport-v1';
 function notify(s){clearTimeout(timer);$('toast').textContent=s;$('toast').hidden=false;timer=setTimeout(()=>$('toast').hidden=true,3000)}
 function modal(title,text=''){$('modalTitle').textContent=title;$('content').textContent=text;dialog.showModal()}
 $('close').onclick=()=>dialog.close();
-$('help').onclick=()=>modal('使用指南','文件格式：UTF-8 TXT 每行「歌名 - 歌手」，CSV 或 XLSX 首行含「歌名」「歌手」，JSON 为 SongPort 曲目清单。最多 12 份、共 25000 首。文件在浏览器解析，导出 Excel 时将所选行提交本服务。刷新将清空当前工作台，建议先导出。\n\n1. 复制公开歌单的完整网页地址，粘贴后点击解析。短链接请先在浏览器打开，复制跳转后的地址。\n\n2. 网易云、QQ、咪咕和波点按来源数量核对。酷我、酷狗和汽水仅提供预览，可能不完整。酷狗请使用电脑端精选辑地址。无需提供登录信息。\n\n3. 按歌名、歌手或专辑搜索。多歌手排序、大小写和全半角会归一化。按需选择匹配规则，切换规则或增减歌单会重置复核。导出包含所有符合筛选的结果，不限当前页。\n\n解析时服务会短期保存任务和结果，默认成功后缓存 5 分钟。历史记录仅在本浏览器保存最近 10 个歌单的标题和入口。封面为示意插画。当前版本不写入 Apple Music。');
+$('help').onclick=()=>modal('使用指南','文件格式：UTF-8 TXT 每行「歌名 - 歌手」，CSV 或 XLSX 首行含「歌名」「歌手」，JSON 为 SongPort 曲目清单。最多 12 份、共 25000 首。文件在浏览器解析，导出 Excel 时将所选行提交本服务。迁移时可在当前标签页暂存进度；其余工作请先导出。\n\n1. 复制公开歌单的完整网页地址，粘贴后点击解析。短链接请先在浏览器打开，复制跳转后的地址。\n\n2. 网易云、QQ、咪咕和波点按来源数量核对。酷我、酷狗和汽水仅提供预览，可能不完整。酷狗请使用电脑端精选辑地址。无需提供登录信息。\n\n3. 按歌名、歌手或专辑搜索。多歌手排序、大小写和全半角会归一化。按需选择匹配规则，切换规则或增减歌单会重置复核。导出包含所有符合筛选的结果，不限当前页。\n\n解析时服务会短期保存任务和结果，默认成功后缓存 5 分钟。历史记录仅在本浏览器保存最近 10 个歌单的标题和入口。封面为示意插画。当前版本不写入 Apple Music。');
 fetch('/healthz').then(r=>r.json()).then(h=>{
  if(!h.browser){
   for(const id of ['kugou','bodian'])document.getElementById('src-'+id)?.remove();
@@ -65,12 +65,18 @@ async function run(items,read){
  }
  busy=false;
  for(const id of ['submit','pick','try','clear','link','hist'])$(id).disabled=false;
- $('submit').textContent='导入歌单 →';
+ $('submit').textContent='开始 →';
  $('message').textContent=failures.join('；');
  if(library.length>before){
   if(!failures.length&&read===fetchList)$('link').value='';
   resetView();
-  if(!failures.length)$('results').scrollIntoView();else $('message').scrollIntoView({block:'center'});
+  const quick=$('quickTarget').value;
+  if(!before&&quick!=='library'&&library[0].platform!=='demo'){
+   if(quick!=='auto')$('target').value=quick;
+   $('fromList').value=library.length>1?'-1':'0';
+   chooseCatalog(-1);setView('transfer')
+  }
+  if(!failures.length)(view==='transfer'?$('steps'):$('results')).scrollIntoView();else $('message').scrollIntoView({block:'center'});
  }
 }
 function load(raw){
@@ -118,7 +124,7 @@ $('try').onclick=()=>{
 $('back').onclick=()=>{$('link').focus();window.scrollTo(0,0)};
 $('clear').onclick=()=>{
  modal('清空工作台？','只移除当前页面中的歌单，原平台和本地文件不受影响。');
- $('content').append(btn('确认清空',()=>{library=[];dialog.close();resetView();$('back').click()}))
+ $('content').append(btn('确认清空',()=>{library=[];clearFlow();dialog.close();resetView();$('back').click()}))
 };
 const targets={...sources,apple:['Apple Music'],spotify:['Spotify'],other:['其他平台']};
 for(const [id,[label]] of Object.entries(targets))$('target').add(new Option(label,id));
@@ -129,8 +135,7 @@ function chooseCatalog(preferred){
  library.forEach((d,i)=>{
   if(i!==source&&[dest,'file','demo'].includes(d.platform))$('catalog').add(new Option(d.name,i));
  });
- if(preferred!=null)$('catalog').value=String(preferred);
- else if($('catalog').options.length>1)$('catalog').selectedIndex=1;
+ $('catalog').value=String(preferred??-1);
  if($('catalog').selectedIndex<0)$('catalog').selectedIndex=0;
 }
 function setupRoute(){
@@ -140,6 +145,7 @@ function setupRoute(){
  chooseCatalog()
 }
 function replan(){
+ $('advanced').open=$('catalog').value!=='-1';
  $('rules').hidden=$('fromList').value!=='-1';
  const a=+$('fromList').value,b=+$('catalog').value;
  const input=a===-1?library.filter((d,i)=>i!==b):[library[a]];
@@ -262,11 +268,12 @@ const csvQuote=v=>'"'+String(v).replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')
 
 
 function resetView(){
+ flowReset();
  $('try').hidden=!!library.length;
  $('samples').hidden=!!library.length;$('results').hidden=!library.length;
  document.body.classList.toggle('working',!!library.length);
  chosen=-1;keep.clear();$('sources').replaceChildren();
- if(!library.length){$('message').textContent='';return}
+ if(!library.length){document.body.classList.remove('migrating');$('message').textContent='';return}
  setupRoute();
  $('num').textContent=library.length+' 份';
  for(const id of ['a','b']){
@@ -289,7 +296,7 @@ function setView(next){
  $('search').value=$('filter').value='';$('sort').value='position';
  build()
 }
-for(const t of document.querySelectorAll('[data-view]'))t.onclick=()=>{chosen=-1;setView(t.dataset.view)};
+for(const t of document.querySelectorAll('[data-view]'))t.onclick=()=>{if(t.dataset.view===view&&chosen<0)return;chosen=-1;setView(t.dataset.view)};
 $('rules').onchange=()=>{keep.clear();build()};
 $('prefer').onchange=()=>build();
 for(const id of ['a','b'])$(id).onchange=()=>{
@@ -304,6 +311,7 @@ function build(){
  [...$('sources').children].forEach((s,i)=>s.classList.toggle('active',chosen===i));
  document.querySelectorAll('[data-view]').forEach(t=>t.setAttribute('aria-pressed',t.dataset.view===view));
  $('transfer').hidden=view!=='transfer';
+ document.body.classList.toggle('migrating',view==='transfer');
  $('rules').hidden=view==='transfer'&&$('fromList').value!=='-1';
  $('search').disabled=$('sort').disabled=false;
  if(view==='transfer'){replan();return}
@@ -373,7 +381,7 @@ function render(){
  for(const r of list.slice(page*limit,(page+1)*limit)){
    row([r.position,r.title||'留空',r.artist,r.album||'—',duration(r.seconds)],'row');
    const note=el('small',r.sourceName+(r.match?' · '+names[r.match]:r.otherName?' ∩ '+r.otherName:r.origins?.length>1?' · 合并 '+r.origins.length+' 条':''));
-   box.lastChild.children[1].append(note)
+   if(view!=='transfer'||r.match!=='unchecked'||$('fromList').value==='-1')box.lastChild.children[1].append(note)
  }
  $('count').textContent=list.length?'当前结果 '+list.length+' 首 · 导出包含全部结果':'没有符合条件的歌曲';
  $('prev').disabled=!page;$('next').disabled=(page+1)*limit>=list.length;
