@@ -1,0 +1,29 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'unsafe-inline';style-src 'unsafe-inline'">
+<title>SongPort · 清单检查</title>
+<style>body{margin:8vh auto;padding:0 6%;max-width:720px;background:#f4f6f9;color:#192941;font:16px/1.7 system-ui}b{color:#116956}textarea,input{border:1px solid #bfcdd8;border-radius:10px;padding:12px;font:inherit}textarea{width:100%;box-sizing:border-box}input{width:110px}output{display:block;margin:20px 0;padding:18px;background:#dff3ec;border-radius:12px}small{color:#546582}</style>
+<b>SongPort　/　本地实验 02</b><h1>歌单有没有漏行？</h1>
+<p>每行一首，按「歌名 - 歌手」填写，或粘贴制表符分隔的「歌名、歌手」或「序号、歌名、歌手」。多列表格请带表头，支持专辑、时长。保留原顺序和重复项。</p>
+<textarea id="songs" rows="9" placeholder="星河样本 - 测试歌手 A"></textarea>
+<label>原歌单首数　<input type="number" min="1" id="total"></label>
+<output id="report"></output><small>仅在本地检查文本格式和行数。暂不解析链接，也不会连接或写入 Apple Music。</small>
+<p><button id="saveList" disabled>导出核对清单 JSON</button></p><pre id="preview" style="white-space:pre-wrap"></pre>
+<script src="core.js"></script><script>
+function update(){
+ const {rows,errors,sequence}=parse(songs.value);
+ const n=rows.length,d=n-new Set(rows.map(r=>JSON.stringify([norm(r.title),norm(r.artist)]))).size;
+ report.textContent='识别 '+n+' 行，疑似重复 '+d+' 行。'+(errors.length?'需检查第 '+errors.join('、')+' 行。':'')+(total.value?'与原首数相差 '+Math.abs(n-total.valueAsNumber)+' 首。':'');
+ if(sequence.length)report.textContent+='序号与顺序不符，第 '+sequence.join('、')+' 行。';
+ const ok=n>0&&n===total.valueAsNumber&&!errors.length&&!sequence.length;
+ saveList.disabled=!ok;
+ if(ok)report.textContent+='行数一致，请对照原单核对歌曲及顺序。';
+ preview.textContent=rows.map((r,i)=>(i+1)+'  '+r.title+' — '+r.artist).join('\n');
+ saveList.onclick=()=>{
+  if(!ok)return;
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(rows,null,2)],{type:'application/json'}));
+  a.download='songport.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ };
+}
+document.oninput=update;update();
+</script></html>
