@@ -101,3 +101,80 @@ footer{margin:26px 0 15px;padding-top:14px}
 #content .linkGuide+small+button{background:#08725f;color:white;margin-top:14px;justify-content:center}
 @media(max-width:800px){#platforms{gap:4px}#platforms>small{display:block;width:100%;text-align:center}}
 @media(max-width:370px){#hero form>.bar{gap:3px}#hero #howLink,#hero #pick,#hero #paste,#hero form>.bar label,#linkSteps{font-size:12px}}
+body.guiding main>:not(#how),body.guiding header{display:none!important}
+.guidePage{max-width:780px;margin:auto;padding:18px 0 36px}
+.guidePage .guideBack{color:#086950;padding:8px 0}
+.guidePage h2{font-size:26px;margin:16px 0}
+.guidePlatforms,.guideDots,.guideNav,.phoneTop,.phoneFoot,.phoneIcons,.playlistFace,.myTabs,.guideBlock .spot{display:flex;align-items:center}
+.guidePlatforms,.guideNav{gap:8px}
+.guidePlatforms>*{background:#e5eee9;flex:1;padding:10px 4px;text-align:center}
+.guideChoice[aria-pressed=true],.guidePlatforms select:has(option:checked:not([value=""])){background:#0a765f;color:white}
+.guideBlock{background:white;padding:28px;border-radius:24px;display:grid;grid-template-columns:1fr 1fr;gap:18px 28px;margin-top:18px;box-shadow:0 12px 35px #1641380a}
+.guideDetail{grid-column:2;align-self:end}
+.guideDetail h3{font-size:22px;margin:5px 0}
+.guideDetail small{color:#0b7965;font-weight:700}
+.guideDetail p{margin:0 0 10px;font-size:14px}
+.guideDots{gap:7px}
+.guideDots button{background:#ecf2ef;width:32px;height:32px;padding:0;border-radius:50%}
+.guideDots .here{background:#0b725c;color:white}
+.shot{grid-column:1;grid-row:1/3;background:#e8f4ef;border-radius:18px;padding:22px 8px;align-self:center}
+.phone{--color:#167b72;position:relative;background:#fff;border:5px solid #183a3c;border-radius:23px;width:260px;height:303px;margin:auto;overflow:hidden;color:#203237;box-shadow:0 10px 25px #08291f20;font-size:14px}
+.phone.netease{--color:#d53f40}.phone.qq{--color:#099862}
+.phoneTop{height:58px;justify-content:space-between;font-weight:650;padding:0 13px}
+.phoneTop b{font-size:23px}.phoneTop .spot{padding:5px 9px}
+.phoneFoot{position:absolute;bottom:0;left:0;right:0;border-top:1px solid #e5eae9;height:52px;justify-content:space-around;padding:0 12px;color:#738684}
+.phoneFoot .spot{color:var(--color);font-weight:bold;padding:4px 11px}
+.myTabs{margin:0 14px;background:#f2f5f6;padding:10px;border-radius:10px;font-size:13px}
+.myLabel{font-weight:600;margin:10px 15px 6px;color:var(--color)}
+.phone>.spot,.playlistFace{gap:10px;margin:0 14px;padding:7px}
+.phone>.spot{width:146px}
+.phone small{display:block;font-size:11px}
+.guideCover{display:grid;place-items:center;width:42px;height:42px;background:linear-gradient(145deg,#ffcc7b,var(--color));color:white;border-radius:7px;font-size:24px}
+.playlistFace{background:var(--color);color:white;padding:16px;border-radius:14px;margin-bottom:10px;font-weight:600}
+.playlistFace small{color:white}
+.fakeSong{padding:8px 18px;border-bottom:1px solid #f2f5f5}
+.fakeSong small{display:inline}
+.phone svg{width:23px;height:23px;stroke:currentColor;stroke-width:2;fill:none;stroke-linejoin:round}
+.film{position:absolute;inset:0;background:#12292f77}
+.phoneSheet{position:absolute;bottom:0;background:white;border-radius:19px 19px 0 0;text-align:center;padding:13px 0;width:100%}
+.phoneIcons{justify-content:space-around;margin:10px 0}
+.phoneIcons>span{flex-direction:column;min-width:62px;gap:4px;font-size:21px}
+.phoneIcons .spot{font-size:12px;padding:6px}
+.fakeBrand{padding:18px;color:var(--color);font-weight:bold;font-size:18px}
+.fakeInput,.fakeNext{margin:0 13px;padding:10px;border:1px solid #cfdfda;border-radius:10px}
+.fakeStep{padding:10px 14px;font-size:12px;color:var(--color)}
+.fakeNext{background:var(--color);text-align:center;color:white}
+.spotOn{cursor:pointer;position:relative;border-radius:10px;outline:3px solid #ef472e;outline-offset:1px;background:#fff3da;color:#132f37}
+.spotOn:after{pointer-events:none;content:"";position:absolute;width:58px;height:28px;background:#ef472e;clip-path:polygon(0 40%,61% 40%,61% 0,100% 50%,61% 100%,61% 60%,0 60%);filter:drop-shadow(0 1px 2px white)}
+.fromLeft:after{right:calc(100% + 8px);transform:rotate(-24deg);transform-origin:right center;top:calc(50% - 14px)}
+.phoneFoot .fromLeft:after{transform:rotate(26deg)}
+.fromRight:after{left:calc(100% + 10px);transform:rotate(170deg)}
+.fromTop:after{bottom:calc(100% + 9px);right:48%;transform:rotate(64deg);transform-origin:right center}
+.guideActions{grid-column:2}
+.guideNav button{flex:1;min-height:46px;background:#ecf4f1}
+.guideNav .primary{background:#08765e}
+.guideSample{margin:6px auto;color:#09715f}
+.guideActions details{font-size:13px;color:#59736a;margin-top:10px}
+@media(max-width:700px){
+.guidePage{width:min(100%,420px);padding-top:6px}
+.guidePage h2{font-size:21px;margin:4px 0 10px}
+.guidePage .bar small{font-size:11px}
+.guidePlatforms{gap:5px}.guidePlatforms>*{font-size:13px}
+.guideBlock{display:flex;flex-direction:column;gap:10px;padding:14px;margin-top:10px}
+.guideDetail,.shot{width:100%}
+.guideDetail h3{font-size:19px;margin:1px 0}
+.guideDetail p{margin:0 0 6px;font-size:13px}
+.guideDots button{height:28px;width:28px;font-size:12px}
+.shot{padding:10px 0}
+.guideNav{position:sticky;bottom:0;background:white;padding:5px 0}
+.guideSample{font-size:13px;padding:4px}
+}
+#hero #qqHelp{display:block;padding:2px 0;color:#056653;font-size:13px;text-decoration:underline}
+.qqLookup summary{font-weight:600;color:#06705c;padding:6px 0}
+.qqLookup small{display:block;line-height:1.6}
+.qqLookup input,.qqLookup button{width:100%;padding:10px;margin-top:8px;border:1px solid #cadbd5;border-radius:10px;font-size:15px}
+.qqLookup .qqResult{font-size:13px;text-align:left;overflow-wrap:anywhere}
+.phone>.spot.fromRight{margin-top:14px}
+.phoneIcons .spot.fromTop{font-size:12px}
+.phoneIcons .spot:first-child.fromTop:after{transform:rotate(110deg)}
+@media(max-width:360px){.guidePlatforms>*{font-size:12px}}

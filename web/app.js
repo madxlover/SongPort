@@ -428,29 +428,153 @@ const guideLabels={
  bodian:['波点音乐','从个人页进入歌单详情，选择公开歌单。'],
  migu:['咪咕音乐','从我的音乐进入歌单详情，选择公开歌单。']
 };
-function linkGuide(id){
- modal('怎样复制歌单链接？');
- const box=$('content'),picker=el('select'),steps=el('div','','linkGuide');
- picker.setAttribute('aria-label','选择音乐 App');
- for(const [key,[name]] of Object.entries(guideLabels))picker.add(new Option(name,key));
- picker.value=id;
- function paint(){
-  steps.replaceChildren();
-  const lines=[['打开整份歌单',guideLabels[picker.value][1]],['点「分享」或右上角「···」','在分享面板里找「复制链接」，可左右滑动查看。请用歌单顶部的分享按钮，避开单首歌曲旁的菜单。'],['回到 SongPort 粘贴','整段文字都可粘贴。看到平台名称和链接数后点「下一步」。']];
-  lines.forEach(([title,desc],i)=>{
-   const row=el('div'),info=el('div');info.append(el('strong',title),el('small',desc));row.append(el('b',String(i+1)),info);steps.append(row)
-  });
+const Guides=(()=>{
+ const root=el('section','','guidePage');
+ root.id='how';root.hidden=true;document.querySelector('main').prepend(root);
+ const ids=Object.keys(guideLabels);
+ const make=(tag,t,c)=>el(tag,t,c);
+ const action=(text,fn,c)=>{const x=btn(text,fn);x.className=c;return x};
+ let source,step,trigger,scroll;
+ const back=action('‹ 回去粘贴',leave,'guideBack');
+ const topline=make('div','','bar');
+ topline.append(back,make('small','示意图 · 点红框练习'));
+ const platforms=make('div','','guidePlatforms');
+ const other=make('select');other.setAttribute('aria-label','其他音乐平台');
+ other.add(new Option('其他平台',''));
+ ids.slice(2).forEach(k=>other.add(new Option(guideLabels[k][0],k)));
+ other.onchange=()=>{if(other.value)choose(other.value)};
+ for(const k of ids.slice(0,2))platforms.append(action(guideLabels[k][0],()=>choose(k),'guideChoice'));
+ platforms.append(other);
+ const title=make('h2','怎么复制歌单链接？');
+ const dots=make('div','','guideDots'),scene=make('div','','shot'),detail=make('div','','guideDetail');
+ const sub=make('h3'),tip=make('p'),count=make('small'),nav=make('div','','guideNav');
+ const prev=action('上一步',()=>{step--;paint()},'guidePrev');
+ const next=action('下一步 →',()=>{if(step===steps().length-1)leave();else{step++;paint()}},'primary');
+ nav.append(prev,next);
+ const lookup=make('details','','qqLookup');
+ const input=make('input');input.placeholder='公开歌单名称或数字 ID';input.maxLength=160;
+ const output=make('div');output.setAttribute('role','status');
+ function fillId(id){
+  if(!/^[0-9]{1,20}$/.test(id))return;
+  const f=$('link');
+  f.value=(f.value.trim()?f.value.trim()+'\n':'')+'https://y.qq.com/n/ryqq/playlist/'+id;
+  showDetected();leave()
  }
- picker.onchange=paint;paint();
- const sample=btn('用网易云示例试填一次',()=>{
-  const input=$('link');
-  if(input.value.trim())return;
-  input.value='分享歌单「全球播放量最高的75首欧美金曲」 https://music.163.com/playlist?id=14060894592';
-  dialog.close();showDetected();input.focus()
+ const find=action('查找公开歌单',async()=>{
+  const name=input.value.trim();if(!name)return;
+  if(/^\d{1,20}$/.test(name)){fillId(name);return}
+  find.disabled=true;output.textContent='查询中…';
+  try{
+   const {lists}=await (await post('/catalog',{platform:'qq',kind:'playlist',title:name})).json();
+   output.textContent=lists.length?'核对名称、首数和编号，点选后回填。':'没查到，试试其他关键词或导入文件。';
+   for(const l of lists)output.append(action(l.name+' · '+l.count+' 首 · '+l.id,()=>fillId(String(l.id)),'qqResult'));
+  }catch{output.textContent='QQ 搜索暂不可用。可填数字 ID，或返回选文件。'}
+  finally{find.disabled=false}
+ },'primary');
+ lookup.append(make('summary','没有网页链接？用歌单名或 ID 查找'),make('small','搜索会把名称发送给 QQ 音乐。结果可能同名，请确认后再导入。数字 ID 会直接回填。'),input,find,output);
+ const sample=action('用网易云示例试填一次',()=>{
+  if($('link').value.trim())return;
+  $('link').value='分享歌单「全球播放量最高的75首欧美金曲」 https://music.163.com/playlist?id=14060894592';
+  showDetected();leave()
+ },'guideSample');
+ const faq=make('details');
+ faq.append(make('summary','找不到「复制链接」？'),make('p','各版本位置可能不同。左右滑动分享面板，或查看「更多」。私密歌单可能禁止分享，保留原有隐私设置即可，也可以返回选择自己的歌单文件。'));
+ const block=make('div','','guideBlock');
+ const actions=make('div','','guideActions');actions.append(nav,lookup,sample,faq);
+ detail.setAttribute('aria-live','polite');detail.append(count,sub,tip,dots);
+ block.append(detail,scene,actions);
+ root.append(topline,title,platforms,block);
+ function steps(){
+  const qq=source==='qq',ne=source==='netease';
+  const items=[
+   ['打开「我的」',qq?'在 QQ 音乐底部点「我的」，找到自建或收藏的歌单。':ne?'点底部「我的」，找到创建或收藏的歌单。':'在'+guideLabels[source][0]+'打开个人页，找到歌单列表。','mine'],
+   ['点开歌单封面','选择你要分析或搬走的整份歌单。点封面或名称，别点单首歌曲。','list'],
+   [qq?'点右上角「···」':'找到歌单的分享按钮',qq?'如果右上角直接显示分享箭头，点它后跳到「复制链接」。':'在歌单标题附近找到分享箭头。若只有「···」，展开后选「分享」。','toolbar']
+  ];
+  if(qq){
+   items.splice(0,items.length,
+    ['分享面板里选「微信好友」','打开整份歌单，点分享或右上角「··· → 分享」。没有复制链接时，选微信好友。能直接复制时可跳到最后一步。','wx'],
+    ['只发给自己的文件传输助手','在微信选择联系人时搜索「文件传输助手」，选中并确认发送。不要发给其他人。','self'],
+    ['点开收到的歌单卡片','在微信打开文件传输助手，点歌单卡片进入详情页。不要长按复制聊天文字。','card'],
+    ['点微信网页右上角「···」','确认打开的是歌单网页。若进入小程序且没有网址，试试下方按歌单名或编号查找。','webMenu'],
+    ['在微信菜单里复制链接','在下方工具栏横向滑动找「复制链接」。若有「在浏览器打开」，也可从浏览器地址栏复制。','copy']);
+  }else items.push(['点「复制链接」','分享面板里找链条图标。没有看到就横向滑动，或展开「更多」。','copy']);
+  items.push(
+   ['回到 SongPort 粘贴','点「粘贴」或长按输入框，整段文字都可以。确认平台和链接数后点「下一步」。','paste']);
+  if(!ne&&!qq)items[1][1]=guideLabels[source][1];
+  return items
+ }
+ const share='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19Q3 9 14 9V4L22 12L14 20V15Q7 14 3 19Z"/></svg>';
+ const chain='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10l-4 4a5 5 0 0 0 7 7l4-4M16 14l4-4a5 5 0 0 0-7-7L9 7M8 16l8-8"/></svg>';
+ function draw(kind){
+  const qq=source==='qq',mine=kind==='mine'||kind==='list';
+  const mark=(type,content,dir='')=>'<span class="spot '+(kind===type?'spotOn '+dir:'')+'">'+content+'</span>';
+  const artwork='<span class="guideCover">♫</span>';
+  const cover=artwork+'<span>周末漫游<small>歌单 · 75 首</small></span>';
+  const header='<div class="phoneTop"><b>‹</b>歌单'+mark('toolbar',qq?'•••':share,'fromLeft')+'</div>';
+  let fig=header+'<div class="playlistFace">'+cover+'</div><div class="fakeSong">▶　播放全部　<small>75 首</small></div><div class="fakeSong">01　海岸线</div><div class="fakeSong">02　晴天电台</div>';
+  if(mine)fig='<div class="phoneTop"><b>☰</b>我的<span>⌕</span></div><div class="myTabs">最近播放　　 我的收藏</div><div class="myLabel">'+(qq?'自建歌单':'创建的歌单')+'　 2</div>'+mark('list',cover,'fromRight')+'<div class="fakeSong">♫　晴天电台</div><div class="phoneFoot">首页　　 发现　　'+mark('mine','我的','fromLeft')+'</div>';
+  if(kind==='more'||kind==='copy'){
+   const buttons=kind==='more'?mark('more',share+'分享','fromTop')+'<span>＋<small>添加</small></span><span>···<small>更多</small></span>':
+    '<span>◉<small>微信</small></span><span>◎<small>朋友圈</small></span>'+mark('copy',chain+'复制链接','fromTop');
+   fig+='<div class="film"></div><div class="phoneSheet">'+(kind==='more'?'歌单 · 周末漫游':'分享到')+'<div class="phoneIcons">'+buttons+'</div><small>取消</small></div>';
+  }
+  if(kind==='wx')fig+='<div class="film"></div><div class="phoneSheet">分享到<div class="phoneIcons">'+mark('wx','◉ 微信好友','fromTop')+'<span>◎<small>朋友圈</small></span><span>···<small>更多</small></span></div><small>取消</small></div>';
+  if(kind==='self')fig='<div class="phoneTop">‹　选择联系人</div><div class="myTabs">⌕　文件传输助手</div><div class="myLabel">搜索结果</div>'+mark('self','▣　文件传输助手','fromRight');
+  if(kind==='card')fig='<div class="phoneTop">‹　文件传输助手</div><div class="myTabs">刚刚收到</div>'+mark('card',cover,'fromRight');
+  if(kind==='webMenu')fig='<div class="phoneTop"><b>×</b>微信网页'+mark('webMenu','•••','fromLeft')+'</div><div class="playlistFace">'+cover+'</div><div class="fakeSong">▶　播放全部</div>';
+  if(kind==='copy'&&qq)fig=fig.replace('分享到','微信网页工具');
+  if(kind==='paste')fig='<div class="fakeBrand">♪　SongPort</div><div class="phoneTop">1　歌单链接'+mark('paste','粘贴','fromLeft')+'</div><div class="fakeInput">分享歌单「周末漫游」<br>https://…</div><div class="fakeStep">识别到 1 个链接 · '+guideLabels[source][0]+'</div><div class="fakeNext">下一步　→</div>';
+  scene.innerHTML='<div class="phone '+(kind==='paste'?'port':source)+'">'+fig+'</div>';
+ }
+ function paint(){
+  const list=steps(),[name,desc,kind]=list[step];
+  count.textContent=guideLabels[source][0]+'　'+(step+1)+' / '+list.length;
+  sub.textContent=name;tip.textContent=desc;draw(kind);
+  dots.replaceChildren(...list.map(([t],i)=>{
+   const b=action(String(i+1),()=>{step=i;paint()},i===step?'here':'');
+   b.setAttribute('aria-label','第 '+(i+1)+' 步 '+t);b.setAttribute('aria-current',i===step?'step':'false');return b
+  }));
+  prev.disabled=!step;
+  next.textContent=step===list.length-1?'返回粘贴 →':'下一步 →';
+  sample.hidden=!!$('link').value.trim()||source!=='netease';
+  scene.setAttribute('aria-label',name+' · 操作位置示意');
+  scene.setAttribute('role','group');
+  const hot=scene.querySelector('.spotOn');
+  hot.setAttribute('role','button');hot.tabIndex=0;hot.setAttribute('aria-label',name+'，点击'+next.textContent);
+  hot.onclick=()=>next.click();
+  hot.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();next.click()}};
+  faq.open=false;
+ }
+ function choose(k){
+  source=k;step=0;lookup.hidden=k!=='qq';lookup.open=false;
+  [...platforms.querySelectorAll('button')].forEach((b,i)=>b.setAttribute('aria-pressed',String(ids[i]===k)));
+  other.value=ids.indexOf(k)>1?k:'';
+  paint()
+ }
+ function open(k){
+  scroll=window.scrollY;trigger=document.activeElement;
+  history.pushState({songGuide:k},'','#share-help');
+  root.hidden=false;document.body.classList.add('guiding');choose(k);window.scrollTo(0,0);back.focus({preventScroll:true})
+ }
+ function leave(){if(history.state?.songGuide)history.back();else close()}
+ function close(){
+  root.hidden=true;document.body.classList.remove('guiding');
+  if(trigger?.isConnected)trigger.focus({preventScroll:true});
+  window.scrollTo(0,scroll||0);
+  if(!$('link').getBoundingClientRect().height)return;
+  if($('link').getBoundingClientRect().top<0||$('link').getBoundingClientRect().bottom>innerHeight)$('link').scrollIntoView({block:'center'})
+ }
+ window.addEventListener('popstate',()=>{
+  if(history.state?.songGuide&&ids.includes(history.state.songGuide)){root.hidden=false;document.body.classList.add('guiding');choose(history.state.songGuide);window.scrollTo(0,0)}
+  else if(!root.hidden)close()
  });
- sample.disabled=!!$('link').value.trim();
- box.append(picker,steps,el('small','找不到分享按钮？私密歌单或「我喜欢」可能限制分享，可直接导入自己的 TXT、CSV、XLSX 或 JSON 文件。'),sample);
-}
+ document.addEventListener('keydown',e=>{if(!root.hidden&&e.key==='Escape')leave()});
+ return {open}
+})();
+function linkGuide(id){Guides.open(id)}
+if(location.hash==='#share-help'&&history.state?.songGuide)window.dispatchEvent(new PopStateEvent('popstate'));
+
 $('howLink').onclick=()=>linkGuide('netease');
 for(const id of Object.keys(guideLabels)){
  const s=$('src-'+id);if(!s)continue;
@@ -458,3 +582,5 @@ for(const id of Object.keys(guideLabels)){
  b.append(s);$('platforms').append(b);
 }
 $('platforms').querySelector('small').textContent='点平台看教程';
+
+$('qqHelp').onclick=()=>linkGuide('qq');
