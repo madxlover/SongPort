@@ -65,6 +65,7 @@ const AppleDirect=(()=>{
  return {rank,match,create,verify};
 })();
 if(typeof module!=='undefined')module.exports=AppleDirect;
+
 if(typeof document!=='undefined')(()=>{
  const body=$('apBody');
  let run=0,kit,token='',session='',pending=false;
@@ -87,29 +88,21 @@ if(typeof document!=='undefined')(()=>{
    document.addEventListener('musickitloaded',resolve,{once:true});
    document.head.append(s)
   });
-  await window.MusicKit.configure({developerToken:token,app:{name:'SongPort',build:'0.7'}});
+  await window.MusicKit.configure({developerToken:token,app:{name:'SongPort',build:'0.8'}});
   kit=window.MusicKit.getInstance()
  }
- function mode(id){
+ window.appleReset=()=>{
   run++;
-  for(const n of ['apTransfer','apPreview','apDirect'])$(n).setAttribute('aria-pressed',String(n===id));
-  $('fast').hidden=id!=='apTransfer';body.hidden=id==='apTransfer';body.replaceChildren();
-  $('returnCard').hidden=id!=='apTransfer';
-  if(id==='apTransfer'&&flow)paintFlow();
-  return run
- }
- window.appleReset=id=>{
-  run++;
-  if(id==='apple')mode('apTransfer')
+  if(body){body.replaceChildren();body.hidden=true}
  };
- $('apTransfer').onclick=()=>mode('apTransfer');
- $('apPreview').onclick=()=>{
-  const seq=mode('apPreview'),rows=flow.rows;
-  body.append(el('p','查询 iTunes 商店的歌曲信息，无需登录。结果不能证明 Apple Music 可播放或写入。'));
+ window.openApplePreview=()=>{
+  const seq=++run,rows=flow?.rows||[];
+  body.replaceChildren();body.hidden=false;
+  body.append(el('p','查询 iTunes 商店的公开歌曲信息，无需登录。结果仅作参考，不代表 Apple Music 可播放或写入。'));
   if(!rows.length)return;
   const region=el('select'),pick=el('select'),result=el('div');
   region.setAttribute('aria-label','iTunes 商店');pick.setAttribute('aria-label','预检歌曲');
-  for(const [k,v] of Object.entries({us:'美国',cn:'中国大陆',hk:'中国香港',jp:'日本',gb:'英国'}))region.add(new Option(v,k));
+  for(const [k,v] of Object.entries({us:'美国商店 (US)',cn:'中国大陆 (CN)',hk:'中国香港 (HK)',jp:'日本 (JP)',gb:'英国 (GB)'}))region.add(new Option(v,k));
   rows.forEach((r,i)=>pick.add(new Option((i+1)+' · '+r.title+' — '+r.artist,i)));
   region.onchange=pick.onchange=()=>result.replaceChildren();
   const search=btn('查询这一首',async()=>{
@@ -128,11 +121,12 @@ if(typeof document!=='undefined')(()=>{
    }catch(e){result.textContent=e.message}
    finally{search.disabled=pick.disabled=region.disabled=false}
   });
-  search.className='primary';
+  search.className='btn primary';
   body.append(region,pick,search,el('small','仅在点击时发送所选歌名和首位艺人至本站及 Apple。'),result)
  };
- $('apDirect').onclick=async()=>{
-  const seq=mode('apDirect');
+ window.openAppleDirect=async()=>{
+  const seq=++run;
+  body.replaceChildren();body.hidden=false;
   body.textContent='正在检查直连配置…';
   let ready=false;
   try{const res=await fetch('/apple/status');if(!res.ok)throw Error();ready=(await res.json()).configured}
@@ -140,11 +134,15 @@ if(typeof document!=='undefined')(()=>{
   if(seq!==run)return;
   body.replaceChildren();
   if(!ready){
-   body.append(el('p','本站尚未配置 MusicKit 开发者凭据。暂时无法直接访问或新建 Apple Music 歌单。'),
-    btn('先免费预检歌曲',()=>$('apPreview').click()),btn('改用 Soundiiz 迁移',()=>$('apTransfer').click()));
+   const actions=el('div','','inline-actions');
+   const b1=btn('先做 iTunes 免费预检',()=>window.setHandoffChannel('apPreview'));b1.className='btn btn-soft btn-sm';
+   const b2=btn('改用 Soundiiz 迁移',()=>window.setHandoffChannel('online'));b2.className='btn primary btn-sm';
+   const b3=btn('使用本地文本复制',()=>window.setHandoffChannel('text'));b3.className='btn btn-secondary btn-sm';
+   actions.append(b1,b2,b3);
+   body.append(el('p','本站尚未配置 Apple MusicKit 开发者凭据，暂时无法直接新建 Apple Music 歌单。可改用下方可用通道：'),actions);
    return
   }
-  const rows=flow.rows.slice(0,5);
+  const rows=(flow?.rows||[]).slice(0,5);
   if(!rows.length||pending){body.textContent='当前无可用曲目或已有操作在进行。';return}
   const note=el('p','实验模式 · 仅测试前 '+rows.length+' 首。授权后按账号地区查询，未确认前不会写入。');
   const check=btn('授权并检查',async()=>{
@@ -171,19 +169,22 @@ if(typeof document!=='undefined')(()=>{
        catch{note.textContent='已建单，暂时无法核对，请勿重复提交。'}
        finally{verify.disabled=false}
       });
+      verify.className='btn btn-secondary btn-sm';
       if(seq!==run)return;
       body.append(verify);verify.click()
      }catch{note.textContent='写入结果不确定，请先查看资料库，勿重复建单。'}
      finally{pending=false}
     });
-    write.className='primary';body.append(name,write)
+    write.className='btn primary';body.append(name,write)
    }catch{if(seq===run)note.textContent='未完成授权或搜索。请核实订阅、授权状态和本站配置。';check.disabled=false}
   });
-  check.disabled=true;check.className='primary';
-  body.append(note,check,btn('退出 Apple Music',async()=>{
+  check.disabled=true;check.className='btn primary';
+  const signOut=btn('退出 Apple Music',async()=>{
    if(pending)return;
-   try{if(kit)await kit.unauthorize()}finally{session='';token='';mode('apTransfer')}
-  }));
+   try{if(kit)await kit.unauthorize()}finally{session='';token='';window.setHandoffChannel('online')}
+  });
+  signOut.className='btn btn-secondary btn-sm';
+  body.append(note,check,signOut);
   try{await prepare();if(run===seq)check.disabled=false}
   catch{if(seq===run)note.textContent='MusicKit 初始化失败，请检查开发者密钥和站点来源。'}
  };

@@ -1,90 +1,95 @@
-/* One task at a time: select, review, authorize, verify. */
-body{background:#f6f8f6;color:#15342f;font-family:"Segoe UI","Microsoft YaHei",sans-serif}
-header,main{width:min(1080px,92%)}header{height:84px}.brand{font-size:24px}
-nav{gap:4px}nav button{color:#45615c}
-body:not(.working) #hero{display:grid;grid-template-columns:1.03fr 1fr;align-items:stretch;border-radius:26px;background:white;box-shadow:0 14px 50px #173f3610;border:1px solid #e1e9e5}
-.poster{padding:44px;background:url('/sea.svg') right bottom/89% auto no-repeat,linear-gradient(145deg,#e8f6e9,#b8e7dd);min-height:460px}
-.poster h1{font-size:clamp(36px,3.6vw,50px);font-weight:750;letter-spacing:-1.8px;line-height:1.22;margin:13px 0;color:#103e3b}
-.poster .eyebrow{letter-spacing:2px;font:600 12px Arial;color:#217368}
-body:not(.working) #hero .intro{padding:40px 9%;display:flex;flex-direction:column;justify-content:center}
-#hero h2{font-size:26px;letter-spacing:-.8px}
-#hero .intro p{font-size:14px;margin:4px 0 15px}
-#hero form{display:block;color:#193e38;background:none;box-shadow:none;width:100%;padding:0;outline:none}
-#hero label{font-size:14px;font-weight:600;color:#21453d}
-#hero #pick{color:#09715f;font-size:13px;padding:7px 0}
-#hero #link,#quick select{display:block;width:100%;background:#fafcfb;color:#163c36;font:inherit;border:1px solid #d7e4de;border-radius:12px;resize:vertical;padding:12px 14px;margin-top:6px;min-height:48px}
-#hero #link{margin:3px 0 15px}#hero #link:focus,#quick select:focus{outline:2px solid #85c8b5}
-#quick{display:block;margin-bottom:19px}
-#hero #submit{width:100%;font-size:16px;background:#05765f;border-radius:12px;height:50px}
-#hero #submit:hover{background:#036450}
-#try{font-size:13px;color:#436662;margin:10px auto 0;padding:6px;background:transparent}
-#try:hover{text-decoration:underline}#message,progress{max-width:100%;width:100%}
-#platforms{justify-content:center;gap:17px;font-size:13px;padding:23px 0}
-#platforms i{height:21px;width:21px;font-size:13px}
-#samples h2{font-size:18px}#samples{padding-top:22px}#cards{gap:12px;margin-top:13px}
-.card{font-size:14px;padding:13px;gap:12px;border-radius:15px}.card .cover{width:57px}.card b{font-weight:400}
-footer{margin:26px 0 15px;padding-top:14px}
-#worknav{display:none}.working #hero{display:none}.working.adding #hero{display:block;max-width:630px;margin:0 auto 18px;background:white;border-radius:16px;border:1px solid #dee7e0}
-.working #hero .intro{display:block;padding:18px 25px}.working #hero h2,.working .poster{display:none}
-.working #worknav{display:flex;justify-content:space-between}.working:not(.migrating) #organize{display:none}
-.working #results{padding-top:0}
-.migrating main{max-width:940px}
-.migrating #sources,.migrating #results>.bar:first-of-type,.migrating #results>.modes,.migrating #results>#worknav+.bar{display:none}
-#worknav button{font-size:14px;color:#126855;padding:6px}
-#steps{margin:12px auto 25px;scroll-margin-top:124px}
-#desk{box-shadow:0 10px 30px #1e413809;padding:28px;column-gap:30px}
-#desk #handoff{background:#f0f8f5;border:0;padding:23px}
-#desk #handoff .actions{margin-top:16px}
-#desk #handoff #online{background:#067760;opacity:1;font-weight:600}
-#desk #handoff #online:disabled{background:#cddfd8;color:#435f56}
-#handoff #guide{font-size:13px;color:#526963}
-#desk #direction{font-size:21px}
-.authorize{line-height:1.6;font-size:13px}
-#moreTools{margin-top:15px;color:#2f6258;font-size:13px}
-#moreTools button{font-size:13px;background:white;padding:8px;color:#17564d}
-#desk #advanced{align-self:start}
-#trackToggle{margin:16px auto;color:#306159}
-#listing{border-top:1px solid #dce7df;margin-top:12px}
-#applePanel{margin:15px 0 10px}
-.apchoice{display:flex;gap:3px;border-radius:11px;background:#dfece7;padding:4px}
-.apchoice button{flex:1;padding:9px 3px;font-size:13px;white-space:nowrap;background:transparent!important;border:0!important;color:#44635a}
-.apchoice button[aria-pressed=true]{background:white!important;box-shadow:0 1px 5px #1d4d381a;color:#075f50;font-weight:600;border-radius:9px}
-#apBody{font-size:14px;color:#254941;overflow-wrap:anywhere}
-#apBody p{font-size:13px}#apBody select,#apBody input[type=text]{border:1px solid #d4e4dd;padding:11px;background:white;border-radius:10px;width:100%;margin-top:9px}
-#apBody button{margin-top:10px;color:#115f50}
-#apBody .primary{background:#05765f;color:white;width:100%}
-#apBody small{display:block;margin-top:8px}
-#apBody .hit{background:white;border-radius:10px;margin-top:6px;padding:10px}
-#apBody a{color:#006554}
-@media(max-width:1000px){.poster{padding:32px}#platforms{gap:12px}#cards{grid-template-columns:repeat(3,minmax(0,1fr))}.card{padding:10px;font-size:13px;gap:8px}.card .cover{width:44px}.card b{display:none}}
-@media(max-width:800px){
- header,main{width:min(94%,580px)}header{height:69px;padding:0 4px}
- body:not(.working) #hero{grid-template-columns:1fr;border-radius:20px}
- .poster{min-height:0;background-size:auto 90%,cover;background-position:right -32px bottom,center;padding:25px 20px;height:166px}
- .poster h1{font-size:30px;margin:9px 0;letter-spacing:-1px}.poster .eyebrow{font-size:10px}
- body:not(.working) #hero .intro{padding:17px 20px}
- #hero h2{display:none}#hero .intro p{margin:0 0 7px;font-size:13px}
- #hero #link,#quick select{font-size:16px}#hero #link{margin-bottom:12px}
- #quick{margin-bottom:15px}#try{margin-top:5px;font-size:12px}
- #platforms small{display:none}#platforms{padding:18px 0;gap:9px;font-size:12px}
- #samples{padding-top:15px}#cards{grid-template-columns:1fr}
- #desk{padding:14px}#desk #handoff{padding:14px}#desk .routing label{font-size:12px}
- #steps{margin:12px 0 16px;scroll-margin-top:106px}
- #steps li{font-size:12px}#desk #direction{font-size:18px}
- .apchoice button{font-size:12px}#worknav button{font-size:13px}
- #desk #handoff .actions{margin-top:12px}
- .brand{font-size:21px}
-}
-@media(max-width:450px){
- .poster{height:142px;background-size:auto 82%,cover;background-position:right -37px bottom,center}
- .poster h1{font-size:26px}
- #hero #link::placeholder{font-size:14px}
-}
-@media(max-width:360px){.poster h1{font-size:23px}.poster{background-size:auto 74%,cover}.apchoice button{font-size:11px}#desk{padding:8px}#desk #handoff{padding:10px}}
+/* SongPort Responsive System — Unified 3 Breakpoints (Desktop >=960px, Tablet 640-959px, Mobile <640px) */
 
-#worknav #clear{color:#667c78}
-#worknav{gap:8px}#organize{margin-left:auto}
-@media(max-width:400px){#worknav button{font-size:12px;padding:6px 2px}}
-#hero #pick{margin-left:auto}
-#hero #paste{font-size:13px;background:#ecf6f1;color:#006b53;padding:5px 11px}
-#detected:not(:empty){font-size:12px;color:#06785f;overflow-wrap:anywhere;margin:-6px 0 10px}
+/* Tablet: 640px - 959px */
+@media (max-width: 959px) {
+  #hero { grid-template-columns: 1fr; }
+  .poster {
+    min-height: 175px; padding: 26px 24px;
+    background-size: auto 92%, cover; background-position: right -24px bottom, center;
+  }
+  .poster h1 { font-size: 32px; margin: 10px 0 6px; }
+  .poster p { max-width: 62%; font-size: 13px; }
+  .intro { padding: 22px 24px; }
+  #cards { grid-template-columns: 1fr; }
+  .route-grid { grid-template-columns: 1fr; gap: 10px; }
+  .swap-circle { transform: rotate(90deg); margin: 0 auto; }
+  .precheck-toggle { grid-template-columns: 1fr; }
+  .refgrid { grid-template-columns: 1fr; }
+  .audit-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Mobile: < 640px */
+@media (max-width: 639px) {
+  .container { width: 93%; }
+  .header-inner { height: 60px; }
+  .brand { font-size: 19px; gap: 7px; }
+  .brand svg { width: 30px; height: 30px; }
+  .header-inner .mode-switch { display: none; }
+  .working .mobile-mode-bar { display: flex; }
+  nav.header-nav .btn-ghost { padding: 6px 8px; font-size: 12px; }
+
+  main.container { padding: 14px 0 32px; }
+  .poster {
+    min-height: 148px; padding: 20px 18px;
+    background-size: auto 84%, cover; background-position: right -36px bottom, center;
+  }
+  .poster h1 { font-size: 26px; letter-spacing: -1px; }
+  .poster p { display: none; }
+  .intro { padding: 18px 16px; }
+  .intro h2 { font-size: 18px; }
+  #link, #quick select, .tools input[type="search"], #transferName, .verify-row input { font-size: 16px; }
+
+  #platforms { padding: 14px 0; gap: 10px; font-size: 12px; }
+  .plat-tier { gap: 8px; }
+
+  /* Horizontal swipeable sources strip on mobile */
+  .sources-strip {
+    flex-wrap: nowrap; overflow-x: auto; padding: 8px 10px; gap: 8px;
+    -webkit-overflow-scrolling: touch;
+  }
+  #sources { flex-wrap: nowrap; flex: none; }
+  .strip-actions { margin-left: 0; }
+
+  /* Compact stepper */
+  #steps { justify-content: space-between; gap: 2px; }
+  .step-btn { flex-direction: column; padding: 6px 6px; font-size: 11px; gap: 4px; }
+  .step-sep { width: 16px; }
+
+  .panel { padding: 14px; border-radius: var(--r-lg); }
+  .s1-head, .row.head, .diff-head { display: none; }
+  .s1-row { grid-template-columns: 28px 1fr auto; gap: 6px; padding: 11px 10px; }
+  .s1-row .col-target, .s1-row .col-status { grid-column: 2 / 4; }
+  .inline-drawer { padding: 12px; }
+
+  .row { grid-template-columns: 32px 1fr 48px; gap: 3px 8px; padding: 10px; }
+  .row > div:nth-child(4) { display: none; }
+  .row > div:nth-child(3) { grid-area: 2 / 2; color: var(--text-muted); font-size: 12px; }
+
+  .diff-row { grid-template-columns: 26px 1fr; gap: 6px; padding: 10px; }
+  .diff-row .d-status, .diff-row .d-target { grid-column: 2; }
+
+  .venn-grid { grid-template-columns: 1fr; gap: 8px; }
+  .stat-bar { padding: 12px 14px; }
+  #kpis { gap: 16px; }
+  .stat-item strong { font-size: 20px; }
+
+  .channel-tabs button { flex: 1 1 46%; min-width: 0; font-size: 12px; padding: 9px 6px; }
+  .name-field { width: 100%; }
+  #transferName { width: 100%; }
+
+  /* Sticky Mobile Action Bar */
+  .step-footer {
+    position: sticky; bottom: 0; z-index: 30;
+    border-radius: 16px 16px 0 0; margin: 0 -4% -16px;
+    box-shadow: 0 -6px 20px rgba(17, 55, 60, 0.08); padding: 12px 14px;
+  }
+  .step-footer .btn { flex: 1; }
+
+  /* Bottom Sheet Drawer on Mobile */
+  .drawer-backdrop { align-items: flex-end; justify-content: center; }
+  .drawer-panel {
+    width: 100%; height: 84vh; border-radius: 22px 22px 0 0;
+  }
+  .drawer-head, .drawer-body, .drawer-foot { padding: 14px 16px; }
+  .sticky-fix-bar { bottom: 8px; padding: 10px 12px; }
+}

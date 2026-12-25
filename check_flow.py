@@ -26,6 +26,8 @@ def check(browser, width, blocked):
         page.set_input_files('#files',dict(name='test.json',mimeType='application/json',
                                         buffer=json.dumps(rows).encode()))
     load()
+    page.wait_for_selector('#toStep2')
+    page.click('#toStep2')
     page.wait_for_selector('#agree')
     assert page.is_disabled('#online') and not requests
     page.check('#agree')
@@ -58,10 +60,11 @@ def check(browser, width, blocked):
         page.reload()
         page.locator('#resume button').first.click()
         page.click('#jumpCheck')
-        assert page.input_value('#content select')=='part'
-        page.set_input_files('#content input[type=file]',dict(name='verify.json',mimeType='application/json',
+        assert page.input_value('#verifyScope')=='part'
+        page.click('#vmFileBtn')
+        page.set_input_files('#verifyFile',dict(name='verify.json',mimeType='application/json',
                                         buffer=json.dumps(rows[:200]).encode()))
-        page.get_by_text('开始核对',exact=True).click()
+        page.click('#runVerifyFile')
         page.wait_for_selector('#outcome strong')
         assert '匹配 200' in page.inner_text('#outcome')
         assert 'shareUrl' not in page.evaluate('JSON.stringify(sessionStorage)')

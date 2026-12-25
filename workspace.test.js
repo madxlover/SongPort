@@ -10,10 +10,11 @@ test('versions, normalized artist order, duration and modes',()=>{
  assert.equal(analyze(lists,'strict').groups.length,5);
  assert.equal(analyze(lists,'text').groups.length,2);
 });
-test('merge order and provenance, rich choice and keep override',()=>{
+test('merge order and provenance, rich choice, member pick and keep override',()=>{
  const {groups}=analyze(data([a],[b]));
  assert.equal(merge(groups)[0].title,'STAR');
  assert.equal(merge(groups,'rich')[0].album,'Record');
+ assert.equal(merge(groups,'first',new Set(),new Map([[0,1]]))[0].album,'Record');
  assert.equal(merge(groups)[0].origins.length,2);
  assert.equal(merge(groups,'rich',new Set([0])).length,2);
 });

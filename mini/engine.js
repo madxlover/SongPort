@@ -36,13 +36,17 @@ const SongEngine = (() => {
     });
     return {groups,all};
   }
-  function merge(groups,prefer='first',keep=new Set()){
+  function merge(groups,prefer='first',keep=new Set(),picks=new Map()){
     const out=[];
     for(const g of groups){
       if(keep.has(g.index)){out.push(...g.members);continue}
       let winner=g.members[0];
-      const score=r=>Number(!!r.album)+Number(!!r.seconds)+Number(!!r.id);
-      if(prefer==='rich')for(const r of g.members)if(score(r)>score(winner))winner=r;
+      const chosen=picks&&picks.get(g.index);
+      if(Number.isInteger(chosen)&&g.members[chosen])winner=g.members[chosen];
+      else{
+        const score=r=>Number(!!r.album)+Number(!!r.seconds)+Number(!!r.id);
+        if(prefer==='rich')for(const r of g.members)if(score(r)>score(winner))winner=r;
+      }
       out.push({...winner,origins:g.members.map(r=>({name:r.sourceName,source:r.sourceIndex,position:r.position}))});
     }
     return out;
