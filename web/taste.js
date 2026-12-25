@@ -491,15 +491,16 @@ if(typeof document!=='undefined')(()=>{
   if(!canvas||!report)return;
   const W=1080,H=1920;canvas.width=W;canvas.height=H;
   const ctx=canvas.getContext('2d'),th=themes[curTheme]||themes.sunset;
-  const font='"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+  const font='"PingFang SC","Segoe UI","Microsoft YaHei",sans-serif';
+  const serif='"Georgia","Songti SC","STSong","Noto Serif SC",serif';
   const bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,th.bgTop);bg.addColorStop(1,th.bgBot);
   ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
 
-  drawBrandHeader(ctx,th,font,'HARBOR TASTE CARD',report.preview?'预览样本 · '+report.trackCount+' 首':'');
+  drawBrandHeader(ctx,th,font,'HARBOR TASTE EDITION · NO.'+String(report.trackCount).padStart(3,'0'),report.preview?'预览样本 · '+report.trackCount+' 首':'');
 
   // Artwork Box
   const artX=76,artY=220,artW=928,artH=470;
-  ctx.save();roundRect(ctx,artX,artY,artW,artH,38);ctx.clip();
+  ctx.save();roundRect(ctx,artX,artY,artW,artH,24);ctx.clip();
   const sky=ctx.createLinearGradient(artX,artY,artX+artW,artY+artH);
   sky.addColorStop(0,curTheme==='night'?'#122e39':'#ebf9f0');
   sky.addColorStop(1,curTheme==='night'?'#204b59':'#bfe9e0');
@@ -527,15 +528,15 @@ if(typeof document!=='undefined')(()=>{
   ctx.fillStyle='#fffbe8';ctx.beginPath();ctx.moveTo(bx-4,by-78);ctx.lineTo(bx-50,by);ctx.lineTo(bx-4,by);ctx.closePath();ctx.fill();
   ctx.fillStyle='#ff8059';ctx.beginPath();ctx.moveTo(bx+5,by-62);ctx.lineTo(bx+40,by);ctx.lineTo(bx+5,by);ctx.closePath();ctx.fill();
   ctx.fillStyle=th.discA;ctx.beginPath();ctx.moveTo(bx-58,by+6);ctx.lineTo(bx+50,by+6);ctx.lineTo(bx+34,by+22);ctx.lineTo(bx-42,by+22);ctx.closePath();ctx.fill();
-  ctx.fillStyle=curTheme==='night'?'rgba(14,36,44,0.82)':'rgba(255,255,255,0.88)';
-  roundRect(ctx,artX+34,artY+34,310,58,29);ctx.fill();
-  ctx.fillStyle=th.accent;ctx.font='700 28px '+font;ctx.fillText('⚓ '+report.harbor.port,artX+60,artY+73);
+  ctx.fillStyle=curTheme==='night'?'rgba(14,36,44,0.84)':'rgba(255,255,255,0.9)';
+  roundRect(ctx,artX+32,artY+32,276,52,12);ctx.fill();
+  ctx.fillStyle=th.accent;ctx.font='700 26px '+font;ctx.fillText('PORT / '+report.harbor.port,artX+54,artY+67);
   ctx.restore();
 
   ctx.fillStyle=th.card;ctx.strokeStyle=th.cardBorder;ctx.lineWidth=2;
-  roundRect(ctx,76,724,928,1050,38);ctx.fill();ctx.stroke();
+  roundRect(ctx,76,724,928,1050,24);ctx.fill();ctx.stroke();
   let y=812;
-  ctx.fillStyle=th.text;ctx.font='800 68px '+font;ctx.fillText(report.harbor.title,128,y);y+=54;
+  ctx.fillStyle=th.text;ctx.font='700 68px '+serif;ctx.fillText(report.harbor.title,128,y);y+=54;
   ctx.fillStyle=th.sub;ctx.font='500 31px '+font;y+=wrapText(ctx,report.harbor.tagline,128,y,820,44,2)*44+18;
   if(customNote){ctx.fillStyle=th.accent;ctx.font='700 28px '+font;wrapText(ctx,'「'+customNote+'」',128,y,820,38,1);y+=46}
   if(showTitle&&report.title){ctx.fillStyle=th.muted;ctx.font='600 26px '+font;wrapText(ctx,'歌单：'+report.title,128,y,820,36,1);y+=46}
@@ -627,16 +628,16 @@ if(typeof document!=='undefined')(()=>{
   ctx.fillText('A · '+report.countA+' 首',ax-115,cy+10);
   ctx.fillText('B · '+report.countB+' 首',bx+18,cy+10);
 
-  ctx.fillStyle=curTheme==='night'?'rgba(14,36,44,0.82)':'rgba(255,255,255,0.88)';
-  roundRect(ctx,artX+34,artY+34,310,58,29);ctx.fill();
-  ctx.fillStyle=th.accent;ctx.font='700 28px '+font;ctx.fillText('⇄ '+report.relation.port,artX+60,artY+73);
+  ctx.fillStyle=curTheme==='night'?'rgba(14,36,44,0.84)':'rgba(255,255,255,0.9)';
+  roundRect(ctx,artX+32,artY+32,276,52,12);ctx.fill();
+  ctx.fillStyle=th.accent;ctx.font='700 26px '+font;ctx.fillText('DUAL / '+report.relation.port,artX+52,artY+67);
   ctx.restore();
 
   // Main Card Body
   ctx.fillStyle=th.card;ctx.strokeStyle=th.cardBorder;ctx.lineWidth=2;
-  roundRect(ctx,76,724,928,1050,38);ctx.fill();ctx.stroke();
+  roundRect(ctx,76,724,928,1050,24);ctx.fill();ctx.stroke();
   let y=812;
-  ctx.fillStyle=th.text;ctx.font='800 64px '+font;ctx.fillText(report.relation.title,128,y);y+=52;
+  ctx.fillStyle=th.text;ctx.font='700 64px "Georgia","Songti SC","STSong",serif';ctx.fillText(report.relation.title,128,y);y+=52;
   ctx.fillStyle=th.sub;ctx.font='500 30px '+font;y+=wrapText(ctx,report.relation.tagline,128,y,820,44,2)*44+16;
   if(customNote){ctx.fillStyle=th.accent;ctx.font='700 28px '+font;wrapText(ctx,'「'+customNote+'」',128,y,820,38,1);y+=46}
   if(showTitle){
@@ -704,13 +705,13 @@ if(typeof document!=='undefined')(()=>{
   });
   ctx.fillStyle=th.text;ctx.font='700 32px Arial,'+font;ctx.fillText('SongPort · 歌单港',126,92);
 
-  const portLabel=mode==='dual'?('⇄ '+report.relation.port):('⚓ '+report.harbor.port);
-  ctx.fillStyle=th.accentSoft;roundRect(ctx,700,56,316,48,24);ctx.fill();
-  ctx.fillStyle=th.pillText;ctx.font='700 24px '+font;ctx.fillText(portLabel,728,88);
+  const portLabel=mode==='dual'?('DUAL · '+report.relation.port):('PORT · '+report.harbor.port);
+  ctx.fillStyle=th.accentSoft;roundRect(ctx,692,56,324,46,12);ctx.fill();
+  ctx.fillStyle=th.pillText;ctx.font='700 22px '+font;ctx.fillText(portLabel,716,86);
 
   // Square Main Card
   ctx.fillStyle=th.card;ctx.strokeStyle=th.cardBorder;ctx.lineWidth=2;
-  roundRect(ctx,64,132,952,852,34);ctx.fill();ctx.stroke();
+  roundRect(ctx,64,132,952,852,22);ctx.fill();ctx.stroke();
 
   // Mini Harbor / Venn Graphic top-right inside card
   if(mode==='dual'){
@@ -865,7 +866,7 @@ if(typeof document!=='undefined')(()=>{
    const report=SongTaste.analyze(tracks,{title,preview});
    lastSingle=report;
 
-   $('tastePortBadge').textContent='⚓ '+report.harbor.port;
+   $('tastePortBadge').textContent=report.harbor.port;
    $('tasteTitle').textContent=report.harbor.title;
    $('tasteTagline').textContent=report.harbor.tagline;
    $('tasteReason').textContent='统计依据：'+report.harbor.reason;
@@ -907,7 +908,7 @@ if(typeof document!=='undefined')(()=>{
    const report=SongTaste.compareTaste(library[+selA.value],library[+selB.value],{rule:$('rules').value});
    lastDual=report;
 
-   $('tastePortBadge').textContent='⇄ '+report.relation.port;
+   $('tastePortBadge').textContent=report.relation.port;
    $('tasteTitle').textContent=report.relation.title;
    $('tasteTagline').textContent=report.relation.tagline;
    $('tasteReason').textContent='对比依据：'+report.relation.reason;

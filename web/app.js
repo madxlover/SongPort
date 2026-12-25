@@ -21,7 +21,7 @@ let current,list=[],page=0,limit=50,busy=false,timer;
 let library=[],view='all',lastWorkshopView='all',subset='both',keep=new Set(),picks=new Map(),analysis,chosen=-1;
 let plan=[],routePreview=[],s1Filter='all',s1Page=0,expandedPos=null,precheckEnabled=false;
 const maxTracks=25000,storage='songport-v1',themeStorage='songport-theme';
-const themeLabels={harbor:'海港晨青',sunset:'落日胶片',midnight:'午夜黑胶',editorial:'极简杂志'};
+const themeLabels={harbor:'海港晨青',sunset:'胶片暖褐',midnight:'午夜深炭',editorial:'画廊素白'};
 function applySiteTheme(id,announce){
  const valid=Object.hasOwn(themeLabels,id)?id:'harbor';
  if(valid==='harbor')document.documentElement.removeAttribute('data-theme');
@@ -311,7 +311,7 @@ function syncPrecheckUI(){
 $('toggleS1List').onclick=()=>{
  const open=$('s1ListWrap').hidden;
  $('s1ListWrap').hidden=!open;
- $('toggleS1List').textContent=open?'收起曲目明细 ▲':'展开查看曲目与微调 ▼';
+ $('toggleS1List').textContent=open?'收起曲目明细':'展开曲目明细';
 };
 $('preOff').onclick=()=>{precheckEnabled=false;syncPrecheckUI();replan()};
 $('preOn').onclick=()=>{
@@ -362,9 +362,9 @@ function showPlan(){
  );
  const online=['qq','netease','apple','spotify'].includes(destId);
  $('targetCapBadge').textContent=destId==='apple'
-  ?'⚡ Soundiiz / 🔍 iTunes 预检 /  官方直连 / 📋 文本'
-  :online?'⚡ 支持 Soundiiz 免复制 & 📋 本地文本'
-  :'📋 仅支持纯本地文本分批交接';
+  ?'Soundiiz / iTunes 预检 / 官方直连 / 本地文本'
+  :online?'支持 Soundiiz 免复制与本地文本'
+  :'仅支持本地文本分批';
  $('targetCapBadge').className='badge '+(online?'b-brand':'b-warn');
  current={name:label+'-迁移清单',targetPlatform:label,count:rows.length,tracks:rows,status:routePreview.length?'preview-only':'workspace'};
  const sendable=rows.filter(r=>r.title&&r.artist).length;
@@ -373,10 +373,10 @@ function showPlan(){
  const needReview=plan.filter(x=>x.status==='review'||x.status==='missing').length;
  $('s1Brief').textContent=ref
   ?('共 '+plan.length+' 首 · 已匹配 '+plan.filter(x=>x.status==='matched'||x.status==='manual').length+' 首，待确认 '+needReview+' 首')
-  :('共 '+sendable+' 首 · 无需逐首设置，可直接点击下方「下一步：开始导入」');
+  :('共 '+sendable+' 首 · 可直接进入下一步开始导入');
  if(ref&&needReview>0&&$('s1ListWrap').hidden){
   $('s1ListWrap').hidden=false;
-  $('toggleS1List').textContent='收起曲目明细 ▲';
+  $('toggleS1List').textContent='收起曲目明细';
  }
  renderStep1Table();
  handoffUI();
@@ -409,7 +409,7 @@ function renderStep1Table(){
   skip:plan.filter(x=>x.status==='skip').length
  };
  const pills=$('s1Filters');pills.replaceChildren();
- const defs=[['all','全部',counts.all],['matched','✓ 已匹配',counts.matched],['review','⚠ 待选版本',counts.review],['missing','✕ 未找到',counts.missing],['skip','⊘ 已跳过',counts.skip]];
+ const defs=[['all','全部',counts.all],['matched','已匹配',counts.matched],['review','待选版本',counts.review],['missing','未找到',counts.missing],['skip','已跳过',counts.skip]];
  for(const [key,label,n] of defs){
   if(key!=='all'&&!n&&!precheckEnabled&&key!=='skip')continue;
   const p=btn(label+' '+n,()=>{s1Filter=key;s1Page=0;renderStep1Table()},'filter-pill');
@@ -445,7 +445,7 @@ function renderStep1Table(){
   const stWrap=el('div','','col-status');
   stWrap.append(el('span',names[x.status],'badge '+badgeCls[x.status]));
   const act=el('div','','s1-act');
-  const toggle=btn(isExp?'收起 ▲':(x.status==='review'||x.status==='missing'?'选版本 ▼':'调整 ▼'),()=>{
+  const toggle=btn(isExp?'收起':(x.status==='review'||x.status==='missing'?'选版本':'调整'),()=>{
    expandedPos=isExp?null:idx;renderStep1Table();
   },'btn btn-xs '+(isExp?'primary':'btn-secondary'));
   act.append(toggle);
@@ -485,7 +485,7 @@ function renderStep1Table(){
 
    const actions=el('div','','inline-actions');
    if(['netease','qq'].includes(dest)){
-    const find=btn('🔍 在'+destLabel+'搜同名版本',async()=>{
+    const find=btn('在'+destLabel+'搜同名版本',async()=>{
      find.disabled=true;find.textContent='正在查询…';
      try{
       const {songs}=await (await post('/catalog',{platform:dest,title:SongEngine.baseName(t.title)||t.title})).json();
@@ -497,8 +497,8 @@ function renderStep1Table(){
     actions.append(find);
    }
    actions.append(
-    btn('✎ 手填替代版本',()=>{manualBox.hidden=!manualBox.hidden},'btn btn-secondary btn-xs'),
-    btn(x.status==='skip'?'↺ 恢复此曲':'⊘ 单独跳过',()=>{
+    btn('手填替代版本',()=>{manualBox.hidden=!manualBox.hidden},'btn btn-secondary btn-xs'),
+    btn(x.status==='skip'?'恢复此曲':'单独跳过',()=>{
      if(x.status==='skip'){x.status=x.target?'manual':precheckEnabled&&+$('catalog').value>=0?(x.options.length?'review':'missing'):'unchecked'}
      else{x.target=null;x.status='skip'}
      showPlan();
@@ -541,20 +541,20 @@ const csvQuote=v=>'"'+String(v).replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')
 function openSourcePopover(anchor,d,i){
  const pop=$('srcPopover');pop.replaceChildren();
  pop.append(el('div',d.name+' · '+d.count+' 首','pop-title'));
- pop.append(btn('☰ 单独查看此单曲目',()=>{pop.hidden=true;chosen=i;setView('all')}));
- pop.append(btn('⇄ 设为搬家来源歌单',()=>{
+ pop.append(btn('单独查看此单曲目',()=>{pop.hidden=true;chosen=i;setView('all')}));
+ pop.append(btn('设为搬家来源歌单',()=>{
   pop.hidden=true;$('fromList').value=String(i);chooseCatalog(-1);setView('transfer');
   if(window.setTransferStep)window.setTransferStep(1);
  }));
  if(library.length>1&&+$('fromList').value!==i){
-  pop.append(btn('🔍 设为预检参考歌单',()=>{
+  pop.append(btn('设为预检参考歌单',()=>{
    pop.hidden=true;precheckEnabled=true;syncPrecheckUI();
    if(![...$('catalog').options].some(o=>o.value===String(i)))$('catalog').add(new Option(d.name,i));
    $('catalog').value=String(i);setView('transfer');
    if(window.setTransferStep)window.setTransferStep(1);
   }));
  }
- pop.append(btn('⚓ 生成此单海港品味卡',()=>{
+ pop.append(btn('生成此单海港品味卡',()=>{
   pop.hidden=true;
   if(window.openSingleTaste)window.openSingleTaste(i);else setView('taste');
  }));
@@ -889,7 +889,7 @@ function render(){
   const cArtist=el('div');appendHighlighted(cArtist,r.artist,term);
   const cAlbum=el('div');appendHighlighted(cAlbum,r.album||'—',term);
   const cDur=el('div',duration(r.seconds));
-  const cCopy=btn('📋',async()=>{
+  const cCopy=btn('复制',async()=>{
    const line=r.title+' - '+r.artist;
    try{await navigator.clipboard.writeText(line);notify('已复制单曲：'+line)}
    catch{notify('复制受限，请使用上方复制清单')}
