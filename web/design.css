@@ -144,6 +144,8 @@ body.guiding main>:not(#how),body.guiding header{display:none!important}
 .inviteCancel,.inviteRetry{font-size:12px;padding:4px 8px;border-radius:8px;background:white;color:#0b6654;border:1px solid #c5e3d7}
 #inviteBanner small{display:block;margin-top:4px;font-size:12px;color:#315a52}
 footer #privacyBtn{font-size:12px;color:#4f7069;padding:4px 8px;text-decoration:underline;text-underline-offset:3px}
+footer .supportLink{font-size:12px;color:#7a4f1b;background:#fff4df;border:1px solid #f0d7a7;padding:3px 10px;border-radius:999px;text-decoration:none;font-weight:600;white-space:nowrap}
+footer .supportLink:hover{background:#ffebd0}
 .shot{grid-column:1;grid-row:1/3;background:#e8f4ef;border-radius:18px;padding:22px 8px;align-self:center}
 .phone{--color:#167b72;position:relative;background:#fff;border:5px solid #183a3c;border-radius:23px;width:260px;height:303px;margin:auto;overflow:hidden;color:#203237;box-shadow:0 10px 25px #08291f20;font-size:14px}
 .phone.netease{--color:#d53f40}.phone.qq{--color:#099862}

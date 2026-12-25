@@ -139,12 +139,26 @@ async def preview(request:Request):
         return error('未能查询 iTunes，请稍后再试。',502)
 
 
+def _support_url():
+    raw = os.getenv('SUPPORT_URL', '').strip()
+    if not raw or len(raw) > 300:
+        return ''
+    parsed = urlsplit(raw)
+    if parsed.scheme == 'https' and parsed.netloc:
+        return raw
+    return ''
+
+
 @app.get('/healthz')
 async def health():
     ok = all(not t.done() for t in app.state.tasks)
     try: app.state.jobs.db.execute('SELECT 1').fetchone()
     except Exception: ok = False
-    return JSONResponse({'ok':ok,'version':'1.0','browser':app.state.jobs.browser},status_code=200 if ok else 503)
+    payload = {'ok':ok,'version':'1.0','browser':app.state.jobs.browser}
+    support = _support_url()
+    if support:
+        payload['support'] = support
+    return JSONResponse(payload,status_code=200 if ok else 503)
 
 
 @app.post('/resolve')

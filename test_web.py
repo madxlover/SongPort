@@ -30,6 +30,12 @@ class WebTest(unittest.TestCase):
         self.assertEqual(self.c.get('/jobs/invalid').status_code,404)
         self.assertEqual(self.c.get('/healthz').json()['browser'],False)
         self.assertEqual(self.c.get('/healthz').json()['version'],'1.0')
+        self.assertNotIn('support',self.c.get('/healthz').json())
+        with patch.dict(os.environ,SUPPORT_URL='https://afdian.com/a/example'):
+            self.assertEqual(self.c.get('/healthz').json().get('support'),'https://afdian.com/a/example')
+        for bad_support in ('javascript:alert(1)','http://insecure.example'):
+            with patch.dict(os.environ,SUPPORT_URL=bad_support):
+                self.assertNotIn('support',self.c.get('/healthz').json())
         self.assertEqual(self.post('https://www.kugou.com/yy/special/single/123.html').status_code,503)
 
     def test_event_and_stats(self):

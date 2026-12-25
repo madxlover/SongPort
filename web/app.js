@@ -19,6 +19,18 @@ fetch('/healthz').then(r=>r.json()).then(h=>{
  if(!h.browser){
   for(const id of ['kugou','bodian'])document.getElementById('src-'+id)?.closest('button')?.remove();
  }
+ if(typeof h.support==='string'&&h.support.startsWith('https://')){
+  const foot=document.querySelector('footer');
+  if(foot&&!foot.querySelector('.supportLink')){
+   const link=document.createElement('a');
+   link.className='supportLink';
+   link.href=h.support;
+   link.target='_blank';
+   link.rel='noopener noreferrer';
+   link.textContent='支持作者 ☕';
+   foot.append(link);
+  }
+ }
 }).catch(()=>{});
 for(const [id,[name,color,mark]] of Object.entries(sources)){
  const s=el('span'),i=el('i',mark);s.id='src-'+id;i.style.backgroundColor=color;s.append(i,name);$('platforms').append(s);
