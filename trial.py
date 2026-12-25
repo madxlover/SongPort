@@ -24,7 +24,7 @@ b{color:#06745c}p{color:#59726b;line-height:1.65;font-size:14px}
 input,button{font:inherit;width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:1px solid #bed6cc;margin:6px 0}
 button{background:#08775e;color:white}</style><main><b>SongPort · 歌单港</b>
 <h2>手机体验</h2><p>请输入本次测试口令。链接由 Cloudflare 临时转发，请勿提交密码或私人资料。</p>
-<form action="/unlock" method="post"><input type="password" name="code" placeholder="测试口令" autocomplete="off" required>
+<form action="/unlock" method="post"><input type="password" name="code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="测试口令" autocomplete="off" required>
 <button>进入 SongPort →</button></form><p>MESSAGE</p></main></html>"""
 
 
@@ -44,9 +44,9 @@ def protect(origin, password, expiry):
             return await call_next(request)
         message=''
         if request.method=='POST' and request.url.path=='/unlock':
-            attempts[:]=[t for t in attempts if now-t<60]
-            if len(attempts)>=15:
-                return Response('Please retry in one minute',status_code=429)
+            attempts[:]=[t for t in attempts if now-t<600]
+            if len(attempts)>=5:
+                return Response('Please retry in ten minutes',status_code=429)
             attempts.append(now)
             if not re.fullmatch('[0-9]{1,4}',request.headers.get('content-length','')):return Response(status_code=413)
             code=parse_qs((await request.body()).decode(errors='replace')).get('code',[''])[0]
@@ -80,7 +80,7 @@ async def run():
                     if child.poll() is not None:break
                 if not match:raise RuntimeError('No tunnel address; check private/trial.log')
                 origin=match[0]
-                password=secrets.token_hex(6)
+                password=str(secrets.randbelow(900000)+100000)
                 expiry=time.time()+7200
                 protect(origin,password,expiry)
                 os.environ.update(PUBLIC_ORIGIN=origin,APPLE_ORIGIN='',RESULT_TTL='120')

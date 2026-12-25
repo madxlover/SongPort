@@ -1,20 +1,20 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SongPort · 歌单港</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/flow.css"><link rel="stylesheet" href="/design.css">
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SongPort · 歌单港</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/flow.css"><link rel="stylesheet" href="/design.css"><link rel="stylesheet" href="/taste.css">
 <header><a href="/" class="brand"><svg width="37" height="37" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#087f6c"/><path d="M8 21v-4m6 10V11m6 21V7m6 19V12m6 11v-6" stroke="white" stroke-width="3" stroke-linecap="round"/></svg>SongPort</a><nav><button id="hist">◷　历史记录</button><button id="help">使用指南</button></nav></header>
 <main><div id="resume" hidden></div>
 <section id="hero">
 <div class="poster"><div class="eyebrow">SONGPORT　/　歌单港</div><h1>换个平台，<br>带上你的歌单。</h1></div>
-<div class="intro"><h2>迁移歌单</h2><p>解析不会改动原歌单。</p>
-<form><div class="bar"><label for="link">1　添加歌单</label><button id="pick" type="button">文件</button><button id="paste" type="button">粘贴</button></div>
+<div class="intro"><h2>读懂你的歌单</h2><p>生成专属品味海报，或选择迁移和整理。</p>
+<form><div class="bar"><label for="link">1　添加歌单</label><button id="pick" disabled type="button">文件</button><button id="paste" type="button">粘贴</button></div>
 <input hidden type="file" multiple id="files" accept=".txt,.xlsx,.json,.csv">
 <textarea id="link" rows="2" required placeholder="直接粘贴 App 分享文字或歌单链接"></textarea><div id="detected" role="status"></div>
-<div id="quick"><label for="quickTarget">2　选择目标</label><select id="quickTarget" aria-label="导入后前往"><option value="auto">导入后再选</option><option value="apple">Apple Music</option><option value="qq">QQ 音乐</option><option value="netease">网易云音乐</option><option value="spotify">Spotify</option><option value="library">只整理和导出</option></select></div>
-<button class="primary" id="submit">下一步　→</button></form>
-<button id="try">没有链接？用示例体验合并和对比</button>
+<div id="quick"><label for="quickTarget">2　选择用途</label><select id="quickTarget" aria-label="导入后前往"><option value="taste">分析听歌性格 · 生成海报</option><option value="auto">导入后再选</option><option value="apple">Apple Music</option><option value="qq">QQ 音乐</option><option value="netease">网易云音乐</option><option value="spotify">Spotify</option><option value="library">只整理和导出</option></select></div>
+<button class="primary" id="submit" disabled>下一步　→</button></form>
+<button id="tasteStart" disabled>✦　先看看品味海报</button><button id="try">没有链接？用示例体验合并和对比</button>
 <progress hidden id="progress" aria-label="解析进度"></progress><div id="message" role="status"></div></div>
 </section>
 <div id="platforms"><small>支持导入</small></div>
 <section id="samples"><div class="bar"><h2>公开歌单示例</h2><small>点击导入 · 可随时退出</small></div><div id="cards"></div></section>
-<section id="results" hidden><div id="worknav"><button id="change">← 添加歌单</button><button id="organize">整理与导出</button><button id="clear">清空工作台</button></div>
+<section id="results" hidden><div id="worknav"><button id="change">← 添加歌单</button><button id="tasteWork" disabled>品味海报</button><button id="organize">整理与导出</button><button id="clear">清空工作台</button></div>
 <div class="bar"><h2>我的歌单 <small id="num"></small></h2></div>
 <div id="sources"></div><div class="bar modes"><div id="tabs"><button data-view="all">曲目库</button><button data-view="merge">合并去重</button><button data-view="diff">歌单对比</button><button data-view="transfer">跨平台</button></div>
 <select id="rules" aria-label="匹配规则"><option value="smart">智能匹配</option><option value="strict">严格匹配</option><option value="text">仅歌名与歌手</option></select></div>
@@ -46,7 +46,21 @@
 <button id="trackToggle">查看曲目与导出 ↓</button><div id="listing"><div class="bar tools"><input type="search" id="search" placeholder="搜索歌曲、歌手、专辑" aria-label="搜索"><select id="filter" aria-label="筛选"><option value="">所有歌曲</option><option value="dup">疑似重复</option><option value="unique">保留首次</option></select><select id="sort" aria-label="排序"><option value="position">原始顺序</option><option value="title">按歌名</option><option value="artist">按歌手</option><option value="seconds">时长降序</option></select><button id="copy">复制清单</button><button id="exportBtn" class="primary">导出 ↓</button></div>
 <div class="bar"><div id="count"></div><button id="back">＋ 添加歌单</button></div><div id="tracks"></div><div class="pager"><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></div></div>
 </section>
-<footer>SongPort　·　V0.8 <span>只整理歌单信息，不下载音乐</span></footer>
+<section id="taste" hidden>
+<div class="bar"><button id="tasteBack">← 返回歌单</button><button id="ownList">换成我的歌单 →</button></div>
+<div class="tasteGrid">
+<div class="visual"><img id="posterImage" alt="生成中"><small>可长按图片保存 · 分享前请检查内容</small></div>
+<section class="readout"><div class="eyebrow">SONGPORT　/　我的听歌性格</div>
+<h1 id="tasteTitle"></h1><p id="tasteWhy"></p>
+<select id="tasteList" aria-label="选择分析歌单"></select><small id="tasteStatus"></small>
+<div class="styles"><select id="palette" aria-label="海报配色"><option value="0">暮色星港</option><option value="1">翡翠海湾</option><option value="2">落日珊瑚</option></select><select id="ratio" aria-label="海报尺寸"><option value="portrait">小红书 · 3:4</option><option value="square">朋友圈 · 1:1</option></select></div>
+<label><input type="checkbox" id="artistOpt"> 在海报展示最常出现的艺人</label>
+<div class="saveRow"><button id="savePoster">保存高清图</button><button class="primary" id="sharePoster">分享海报 ↗</button></div>
+<button id="copyTaste">复制分享文案</button>
+<details open><summary>这份歌单透露了什么？</summary>
+<div id="tasteBars"></div><h3>常见艺人</h3><p id="tasteArtists"></p><small id="tasteDuration"></small>
+<small>按歌名与署名艺人统计收藏，版本词来自标题和专辑，可能有误。至少 8 首才生成趣味性格标签。结果不代表播放历史或心理测评。</small></details>
+</section></div></section><footer>SongPort　·　V0.9 <span>只整理歌单信息，不下载音乐</span></footer>
 </main>
 <dialog><div class="bar"><h2 id="modalTitle"></h2><button id="close" aria-label="关闭">×</button></div><div id="content"></div></dialog><div id="toast" role="status" hidden></div>
-<script src="/engine.js"></script><script src="/files.js"></script><script src="/bridge.js"></script><script src="/shares.js"></script><script src="/app.js"></script><script src="/handoff.js"></script><script src="/apple.js"></script></html>
+<script src="/engine.js"></script><script src="/files.js"></script><script src="/bridge.js"></script><script src="/shares.js"></script><script src="/app.js"></script><script src="/handoff.js"></script><script src="/apple.js"></script><script src="/taste.js"></script><script src="/poster.js"></script><script src="/taste-ui.js"></script></html>

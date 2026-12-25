@@ -22,7 +22,7 @@ for(const [id,[name,color,mark]] of Object.entries(sources)){
  const s=el('span'),i=el('i',mark);s.id='src-'+id;i.style.backgroundColor=color;s.append(i,name);$('platforms').append(s);
 }
 demos.forEach(([id,name,url],idx)=>{
- const b=btn('',()=>load(url,idx)),t=el('div',name);b.className='card';t.append(el('small',sources[id][0]));b.append(el('div','','cover art'+idx),t,el('b','↗'));$('cards').append(b)
+ const b=btn('',()=>load(url,idx)),t=el('div',name);b.disabled=true;b.className='card';t.append(el('small',sources[id][0]));b.append(el('div','','cover art'+idx),t,el('b','↗'));$('cards').append(b)
 });
 $('back').onclick=()=>{$('results').hidden=true;$('samples').hidden=false;$('link').value='';$('link').focus();window.scrollTo(0,0)};
 function recent(){try{return JSON.parse(localStorage.getItem(storage))||[]}catch{return []}}
@@ -72,7 +72,8 @@ async function run(items,read){
   if(!failures.length&&read===fetchList){$('link').value='';showDetected()}
   resetView();
   const quick=$('quickTarget').value;
-  if(quick!=='library'&&library[0].platform!=='demo'){
+  if(!before&&quick==='taste'&&!failures.length){document.body.classList.remove('adding');window.showTaste();return}
+  if(quick!=='library'&&quick!=='taste'&&library[0].platform!=='demo'){
    if(quick!=='auto')$('target').value=quick;
    $('fromList').value=library.length>1?'-1':'0';
    chooseCatalog(-1);setView('transfer')

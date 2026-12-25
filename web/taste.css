@@ -1,0 +1,39 @@
+#tasteStart{margin:14px auto 0;color:#066957;font-weight:600;background:#e4f5ec;padding:9px 16px}
+.working #tasteStart,.tasting main>section:not(#taste),.tasting #platforms,.tasting #resume,.tasting nav{display:none!important}
+body.tasting main{max-width:990px}
+#taste .bar button{padding:8px;color:#076657}
+.tasteGrid{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:36px;margin-top:12px}
+.visual{text-align:center;position:sticky;top:15px}
+#posterImage{display:block;width:100%;border-radius:18px;box-shadow:0 12px 28px #101d3921}
+#taste small{display:block;margin:10px 0;font-size:13px}
+#taste h1{font-size:38px;margin:10px 0;color:#114f48}
+.readout{padding:24px;background:white;border-radius:20px;overflow:hidden}
+.readout p{margin-bottom:12px;font-size:15px;overflow-wrap:anywhere}
+.readout select{background:#f1f5f3;width:100%;padding:12px}
+.styles,.saveRow{display:flex;gap:9px;margin:14px 0}
+.saveRow button{flex:1;font-weight:600;padding:13px 5px;background:#def2eb;color:#086e5d}
+.saveRow .primary{background:#08775f;color:white}
+#copyTaste{margin:auto;color:#166d61;padding:4px 12px}
+.readout details{border-top:1px solid #dae7e4;margin-top:18px;padding-top:16px}
+.readout label{font-size:13px;cursor:pointer}
+.readout input{accent-color:#06755e}
+.readout summary{font-weight:bold}
+#tasteBars>div{margin:15px 0}
+#tasteBars progress{display:block;width:100%;height:9px;margin:4px 0;accent-color:#14806d}
+#tasteBars small{margin-top:4px}
+@media(max-width:800px){
+.tasting header{display:none}
+.tasteGrid{display:flex;flex-direction:column;gap:0;margin-top:4px}
+.visual{position:static;width:min(100%,37vh);margin:auto}
+.visual small{font-size:11px!important}
+.readout{width:100%;padding:14px 16px}
+.readout h1,.readout .eyebrow{display:none}
+.readout p{font-size:13px;margin-bottom:8px}
+.readout select{padding:9px;font-size:13px}
+#taste .styles,#taste .saveRow{margin:8px 0}
+#taste small{margin:5px 0;font-size:12px}
+#worknav{flex-wrap:wrap;gap:2px}
+#worknav button{padding:6px 3px;font-size:12px}
+#taste .bar{margin-top:5px}
+#tasteStart{margin-top:8px}
+}
