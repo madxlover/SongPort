@@ -1,7 +1,27 @@
 'use strict';
 (()=>{
  const page=$('taste'),select=$('tasteList');
- let d,blob,drawId=0,objectURL,lastTracked='';
+ let d,blob,drawId=0,objectURL,lastTracked='',nickTimer;
+ const PREF_KEY='songport-poster-pref';
+ const isWeChat=/MicroMessenger/i.test(navigator.userAgent||'');
+ function savePref(){
+  try{localStorage.setItem(PREF_KEY,JSON.stringify({style:$('posterStyle').value,palette:$('palette').value,ratio:$('ratio').value}))}catch{}
+ }
+ function syncStudioUI(){
+  const st=$('posterStyle').value,pal=$('palette').value,rat=$('ratio').value;
+  document.querySelectorAll('.stylePills button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.style===st)));
+  document.querySelectorAll('.swatches button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.palette===pal)));
+  document.querySelectorAll('.ratioPills button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ratio===rat)));
+ }
+ try{
+  const pref=JSON.parse(localStorage.getItem(PREF_KEY)||'null');
+  if(pref){
+   if(['voyage','vinyl','receipt'].includes(pref.style))$('posterStyle').value=pref.style;
+   if(['0','1','2','3'].includes(String(pref.palette)))$('palette').value=String(pref.palette);
+   if(['portrait','square'].includes(pref.ratio))$('ratio').value=pref.ratio;
+  }
+ }catch{}
+ syncStudioUI();
  const PUBLIC_PLATFORMS=new Set(['netease','qq','migu','bodian','kuwo','kugou','qishui']);
  function trackOnce(kind,key){
   const token=kind+':'+key;
@@ -106,7 +126,7 @@
   if(!d)return;
   const id=++drawId;
   $('savePoster').disabled=$('sharePoster').disabled=true;
-  const canvas=makePoster(d,Number($('palette').value),$('ratio').value==='square',$('artistOpt').checked,$('posterStyle').value);
+  const canvas=makePoster(d,Number($('palette').value),$('ratio').value==='square',$('artistOpt').checked,$('posterStyle').value,$('posterNick').value);
   canvas.toBlob(data=>{
    if(id!==drawId)return;
    if(!data){notify('生成失败，请重试');return}
@@ -153,13 +173,30 @@
  document.querySelectorAll('#cards button').forEach(b=>b.disabled=false);
  for(const id of ['tasteStart','tasteWork','submit','pick'])$(id).disabled=false;
  select.onchange=result;
- $('palette').onchange=$('ratio').onchange=$('artistOpt').onchange=$('posterStyle').onchange=draw;
+ $('palette').onchange=$('ratio').onchange=$('artistOpt').onchange=$('posterStyle').onchange=()=>{syncStudioUI();savePref();draw()};
+ document.querySelectorAll('.stylePills button').forEach(b=>b.onclick=()=>{$('posterStyle').value=b.dataset.style;syncStudioUI();savePref();draw()});
+ document.querySelectorAll('.swatches button').forEach(b=>b.onclick=()=>{$('palette').value=b.dataset.palette;syncStudioUI();savePref();draw()});
+ document.querySelectorAll('.ratioPills button').forEach(b=>b.onclick=()=>{$('ratio').value=b.dataset.ratio;syncStudioUI();savePref();draw()});
+ $('posterNick').oninput=()=>{clearTimeout(nickTimer);nickTimer=setTimeout(draw,180)};
+ function openLightbox(hint){
+  if(!objectURL)return;
+  $('lightboxImg').src=objectURL;
+  $('lbHint').textContent=hint||'长按图片即可保存或转发给好友';
+  $('lightbox').hidden=false;
+ }
+ function closeLightbox(){$('lightbox').hidden=true}
+ $('posterImage').onclick=()=>openLightbox('长按图片即可保存或转发给好友');
+ $('lbClose').onclick=closeLightbox;
+ $('lightbox').onclick=e=>{if(e.target===$('lightbox'))closeLightbox()};
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('lightbox').hidden)closeLightbox()});
  $('savePoster').onclick=()=>{
   window.track&&window.track('poster_save');
+  if(isWeChat){openLightbox('微信内请长按海报 → 保存图片或发送给朋友');notify('微信内请长按海报保存');return}
   const a=el('a');a.href=objectURL;a.download='SongPort-'+d.label+'.png';document.body.append(a);a.click();a.remove()
  };
  $('sharePoster').onclick=async()=>{
   window.track&&window.track('poster_share');
+  if(isWeChat){openLightbox('微信内请长按海报 → 发送给朋友或保存到相册');notify('微信内请长按海报转发');return}
   try{
    const files=[new File([blob],'SongPort.png',{type:'image/png'})];
    if(navigator.canShare?.({files})){await navigator.share({files});return}

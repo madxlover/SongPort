@@ -648,6 +648,9 @@ async function runQQInlineSearch(){
 }
 $('qqInlineBtn').onclick=runQQInlineSearch;
 $('qqInlineInput').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();runQQInlineSearch()}};
+document.querySelectorAll('.qqHotChips button').forEach(chip=>{
+ chip.onclick=()=>{$('qqInlineInput').value=chip.dataset.q;runQQInlineSearch()};
+});
 window.importLink=()=>load($('link').value);
 window.searchQQInline=title=>{setInputMode('qq');$('qqInlineInput').value=title;runQQInlineSearch()};
 

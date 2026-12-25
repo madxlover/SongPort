@@ -1,5 +1,5 @@
 'use strict';
-function makePoster(d,theme,square,artist,style='voyage'){
+function makePoster(d,theme,square,artist,style='voyage',nick=''){
  const canvas=document.createElement('canvas'),w=1080,h=square?1080:1440;
  canvas.width=w;canvas.height=h;
  const c=canvas.getContext('2d');
@@ -12,6 +12,7 @@ function makePoster(d,theme,square,artist,style='voyage'){
  const [sky,haze,light,mid,deep,ink,accent,paper]=palettes[theme]||palettes[0];
  let seed=(d.seed||0)+43;
  const rnd=()=>((seed=seed*16807%2147483647)/2147483647);
+ const owner=String(nick||'').trim().slice(0,12);
  const footerNote=(d.demo?'体验数据 · ':d.partial?'仅已获取部分 · ':'')+'基于歌单的趣味解读';
  const host=(typeof location!=='undefined'?location.hostname:'').toLowerCase();
  const isCustomPublic=host&&!['localhost','127.0.0.1','::1'].includes(host)&&!/\.(ngrok-free\.(dev|app)|trycloudflare\.com)$/.test(host);
@@ -123,7 +124,7 @@ function makePoster(d,theme,square,artist,style='voyage'){
   glow.addColorStop(0,accent+'28');glow.addColorStop(1,ink+'00');
   c.save();c.beginPath();c.roundRect(pad,pad,cw,ch,34);c.clip();rect(pad,pad,cw,ch,glow);c.restore();
   // Header
-  text(d.duet?'SONGPORT  /  双人契合档案':'SONGPORT  /  黑胶品味票根',pad+44,pad+66,24,accent,650,600);
+  text(owner?(d.duet?owner+' · 双人契合档案':owner+' · 黑胶品味票根'):(d.duet?'SONGPORT  /  双人契合档案':'SONGPORT  /  黑胶品味票根'),pad+44,pad+66,24,accent,650,640);
   text('N° '+String(d.seed).padStart(3,'0'),w-pad-44,pad+66,24,paper,600,240,'right');
   line(pad+44,pad+92,w-pad-44,pad+92,paper+'30',1.5);
   // Hero right visual: Vinyl disc (solo) or Dual overlapping rings (duet)
@@ -224,7 +225,7 @@ function makePoster(d,theme,square,artist,style='voyage'){
   rect(0,0,w,h,bg);
   rect(0,0,w,16,hi);
   // Header
-  text(d.duet?'SONGPORT DUET ARCHIVE':'SONGPORT TASTE ARCHIVE',68,88,24,hi,750,700);
+  text(owner?(d.duet?owner+' · DUET ARCHIVE':owner+' · TASTE ARCHIVE'):(d.duet?'SONGPORT DUET ARCHIVE':'SONGPORT TASTE ARCHIVE'),68,88,24,hi,750,700);
   text('N° '+String(d.seed).padStart(3,'0'),w-68,88,24,subInk,650,220,'right');
   line(68,112,w-68,112,fg,3);
   line(68,120,w-68,120,rule,1.5);
@@ -330,7 +331,7 @@ function makePoster(d,theme,square,artist,style='voyage'){
  rect(0,y-115,w,155,grad(y-115,y+40,[ink+'00',ink]));
  rect(0,y+40,w,h-y-40,ink);
  grain(26000,'0d');
- text(d.duet?'SONGPORT   /   双人歌单档案':'SONGPORT   /   音乐品味档案',66,84,29,paper,650);
+ text(owner?(d.duet?owner+' 的双人歌单档案':owner+' · 音乐品味档案'):(d.duet?'SONGPORT   /   双人歌单档案':'SONGPORT   /   音乐品味档案'),66,84,29,paper,650,740);
  text('N° '+String(d.seed).padStart(3,'0'),874,84,29,accent,600);
  line(66,115,1014,115,paper+'50');
  text(d.label,58,square?239:282,square?99:119,paper,800);
