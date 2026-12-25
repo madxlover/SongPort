@@ -8,12 +8,19 @@
 
 | 版本 | 主要改动 | 验证范围 |
 | --- | --- | --- |
+| [v0.8](docs/V0.8.md) | 手机分享识别、短链和临时试用 | 7 个平台样本、3 种真实短链 |
 | [v0.7](docs/V0.7-Apple.md) | 首屏简化、iTunes 预检与 Apple 实验 | 公开元数据实测、官方写入模拟 |
 | [v0.6](docs/V0.6.md) | 独立窗口、分批交接、刷新恢复和回读 | 浏览器模拟授权，不代表已写入 |
 | [v0.5](docs/V0.5.md) | 可选的 Soundiiz 免复制链接 | 虚构曲目真实接口请求 |
 | [v0.4](docs/V0.4.md) | 分批文本和目标核验 | 公开歌单对照 |
 
 ## V0.8 手机分享链接
+
+[Render 免费测试部署指南](docs/RENDER.md) · [下一版音乐品味卡规划](docs/TASTE.md)
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/madxlover/SongPort)
+
+上方按钮为自行部署入口，不是在线体验站。无需浏览器的 5 个平台可在轻量容器中测试。
 
 [兼容清单、限时试用和免费部署](docs/V0.8.md)。在手机音乐应用选择歌单分享，复制整段文字，点网页「粘贴」。网易云、QQ 音乐及汽水的公开短链已实测；其余平台按文档中的链接格式支持。
 
