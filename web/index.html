@@ -21,6 +21,7 @@
     <div class="mode-switch" id="headerModeSwitch" hidden role="group" aria-label="工作模式">
       <button type="button" data-mode="transfer" aria-pressed="true">⇄ 跨平台搬家</button>
       <button type="button" data-mode="workshop" aria-pressed="false">☰ 歌单工坊</button>
+      <button type="button" data-mode="taste" aria-pressed="false">⚓ 海港品味卡</button>
     </div>
     <nav class="header-nav">
       <button type="button" class="btn-ghost" id="hist">◷ 历史记录</button>
@@ -29,8 +30,9 @@
   </div>
   <div class="mobile-mode-bar" id="mobileModeBar">
     <div class="mode-switch" role="group" aria-label="移动端工作模式">
-      <button type="button" data-mode="transfer" aria-pressed="true">⇄ 跨平台搬家</button>
-      <button type="button" data-mode="workshop" aria-pressed="false">☰ 歌单工坊</button>
+      <button type="button" data-mode="transfer" aria-pressed="true">⇄ 搬家</button>
+      <button type="button" data-mode="workshop" aria-pressed="false">☰ 工坊</button>
+      <button type="button" data-mode="taste" aria-pressed="false">⚓ 品味卡</button>
     </div>
   </div>
 </header>
@@ -74,6 +76,7 @@
             <option value="qq">转到 QQ 音乐</option>
             <option value="netease">转到网易云音乐</option>
             <option value="spotify">转到 Spotify</option>
+            <option value="taste">生成「海港音乐品味卡」</option>
             <option value="library">只整理、合并与导出</option>
           </select>
         </div>
@@ -384,6 +387,77 @@
         </div>
       </div>
     </section>
+
+    <!-- MODE C: Harbor Taste Card (V0.9 Local-Only Analytics & Poster) -->
+    <section id="tasteView" hidden>
+      <div class="taste-grid">
+        <div class="taste-main">
+          <div class="panel">
+            <div class="bar taste-top">
+              <div>
+                <span class="badge b-brand" id="tastePortBadge">⚓ 海港原型</span>
+                <h2 id="tasteTitle" class="taste-heading"></h2>
+                <p id="tasteTagline" class="taste-tagline"></p>
+              </div>
+              <div class="taste-src-wrap">
+                <label for="tasteSource">分析对象</label>
+                <select id="tasteSource" aria-label="选择品味卡分析歌单"></select>
+              </div>
+            </div>
+            <div class="taste-reason-box" id="tasteReason"></div>
+            <div class="taste-warn" id="tastePreviewWarn" hidden></div>
+            <div class="taste-metrics" id="tasteMetrics"></div>
+          </div>
+
+          <div class="panel">
+            <div class="bar">
+              <h3>可溯源特征标签</h3>
+              <small>点击任一标签查看客观计算依据</small>
+            </div>
+            <div class="pill-group taste-tags" id="tasteTags"></div>
+            <div class="taste-explain" id="tasteExplain" hidden></div>
+          </div>
+
+          <div class="panel">
+            <div class="bar">
+              <h3>最常收藏歌手 Top 5</h3>
+              <small>按歌单曲目数统计，非播放次数</small>
+            </div>
+            <div class="taste-artists" id="tasteArtists"></div>
+            <div class="taste-ver-head">
+              <strong>常见版本标注</strong>
+              <div class="pill-group" id="tasteVersions"></div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="taste-poster-col">
+          <div class="panel taste-studio">
+            <div class="bar">
+              <strong>竖版海报预览</strong>
+              <small>纯本地绘制 · 默认隐藏隐私信息</small>
+            </div>
+            <div class="poster-stage">
+              <canvas id="tasteCanvas" aria-label="海港音乐品味卡竖版海报预览"></canvas>
+            </div>
+            <div class="taste-themes" id="tasteThemes" role="group" aria-label="海报主题色">
+              <button type="button" class="filter-pill" data-theme="sunset" aria-pressed="true">日落青港</button>
+              <button type="button" class="filter-pill" data-theme="mist" aria-pressed="false">晨雾白港</button>
+              <button type="button" class="filter-pill" data-theme="night" aria-pressed="false">午夜深海港</button>
+            </div>
+            <div class="taste-privacy">
+              <label><input type="checkbox" id="optShowTitle"> 海报显示歌单名称（默认隐藏）</label>
+              <label><input type="checkbox" id="optShowArtists" checked> 海报展示 Top 3 歌手</label>
+            </div>
+            <div class="taste-actions">
+              <button type="button" class="btn primary" id="btnSavePoster">↓ 保存高清竖版海报 PNG</button>
+              <button type="button" class="btn btn-secondary" id="btnCopyTaste">📋 复制文本摘要</button>
+            </div>
+            <small class="taste-disclaimer">全程在浏览器本地统计与绘制，不上传歌单或标签。</small>
+          </div>
+        </aside>
+      </div>
+    </section>
   </section>
 
   <footer>
@@ -431,5 +505,6 @@
 <script src="/app.js"></script>
 <script src="/handoff.js"></script>
 <script src="/apple.js"></script>
+<script src="/taste.js"></script>
 </body>
 </html>

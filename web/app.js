@@ -134,7 +134,9 @@ async function run(items,read){
   if(before===0){
    resetView();
    const quick=$('quickTarget').value;
-   if(quick!=='library'&&library[0].platform!=='demo'){
+   if(quick==='taste'){
+    setView('taste');
+   }else if(quick!=='library'&&library[0].platform!=='demo'){
     if(quick!=='auto')$('target').value=quick;
     $('fromList').value=library.length>1?'-1':'0';
     chooseCatalog(-1);setView('transfer');
@@ -220,6 +222,7 @@ for(const b of document.querySelectorAll('[data-mode]')){
  b.onclick=()=>{
   if(!library.length)return;
   if(b.dataset.mode==='transfer'){setView('transfer')}
+  else if(b.dataset.mode==='taste'){setView('taste')}
   else{setView(lastWorkshopView==='diff'&&library.length<2?'all':lastWorkshopView)}
  };
 }
@@ -515,6 +518,7 @@ function syncSourcesIncremental(addedCount){
  renderSources();
  if(addedCount>0)notify('已增量添加 '+addedCount+' 份歌单，当前工作进度已保留');
  if(view==='transfer'){if(+$('fromList').value>=library.length)$('fromList').selectedIndex=0;replan()}
+ else if(view==='taste'){if(window.renderTasteView)window.renderTasteView()}
  else build();
 }
 
@@ -544,7 +548,7 @@ function resetView(){
 function setView(next){
  if(next==='diff'&&library.length<2){notify('请再导入 1 份歌单即可对比');return}
  view=next;
- if(next!=='transfer')lastWorkshopView=next;
+ if(next!=='transfer'&&next!=='taste')lastWorkshopView=next;
  if(view!=='all')chosen=-1;
  $('search').value=$('filter').value='';$('sort').value='position';
  build();
@@ -595,16 +599,19 @@ function vennSvg(kind){
 }
 
 function build(){
- const isTransfer=view==='transfer',diff=view==='diff',merging=view==='merge';
+ const isTransfer=view==='transfer',isTaste=view==='taste',diff=view==='diff',merging=view==='merge';
  document.body.classList.toggle('migrating',isTransfer);
  $('transfer').hidden=!isTransfer;
- $('workshop').hidden=isTransfer;
+ $('tasteView').hidden=!isTaste;
+ $('workshop').hidden=isTransfer||isTaste;
+ const curMode=isTransfer?'transfer':isTaste?'taste':'workshop';
  for(const b of document.querySelectorAll('[data-mode]')){
-  b.setAttribute('aria-pressed',String(b.dataset.mode===(isTransfer?'transfer':'workshop')));
+  b.setAttribute('aria-pressed',String(b.dataset.mode===curMode));
  }
  document.querySelectorAll('#tabs [data-view]').forEach(t=>t.setAttribute('aria-pressed',String(t.dataset.view===view)));
  renderSources();
  if(isTransfer){replan();return}
+ if(isTaste){if(window.renderTasteView)window.renderTasteView();return}
 
  $('pair').hidden=!diff;
  $('vennGrid').hidden=!diff;

@@ -232,7 +232,7 @@ async def workbook(request:Request):
 @app.get('/{file}')
 async def asset(file:str='index.html'):
     if file=='engine.js': return FileResponse(ROOT/'mini'/'engine.js',media_type='text/javascript')
-    if file not in ('index.html','app.js','files.js','bridge.js','handoff.js','style.css','flow.css','sea.svg','design.css','apple.js','shares.js'):
+    if file not in ('index.html','app.js','files.js','bridge.js','handoff.js','style.css','flow.css','sea.svg','design.css','apple.js','shares.js','taste.js'):
         return error('页面不存在。',404)
     return FileResponse(ROOT/'web'/file)
 
