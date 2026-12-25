@@ -20,11 +20,12 @@
     </a>
     <div class="mode-switch" id="headerModeSwitch" hidden role="group" aria-label="工作模式">
       <button type="button" data-mode="transfer" aria-pressed="true">⇄ 跨平台搬家</button>
-      <button type="button" data-mode="workshop" aria-pressed="false">☰ 歌单工坊</button>
+      <button type="button" data-mode="workshop" aria-pressed="false">☰ 整理与对比</button>
       <button type="button" data-mode="taste" aria-pressed="false">⚓ 海港品味卡</button>
     </div>
     <nav class="header-nav">
-      <div class="theme-swatches" id="siteThemes" role="group" aria-label="界面风格主题">
+      <div class="theme-swatches" id="siteThemes" role="group" aria-label="界面风格主题" title="切换界面风格">
+        <span class="theme-icon" aria-hidden="true">🎨</span>
         <button type="button" class="theme-dot td-harbor" data-site-theme="harbor" aria-pressed="true" title="海港晨青（默认）" aria-label="海港晨青主题"></button>
         <button type="button" class="theme-dot td-sunset" data-site-theme="sunset" aria-pressed="false" title="落日胶片（暖调复古）" aria-label="落日胶片主题"></button>
         <button type="button" class="theme-dot td-midnight" data-site-theme="midnight" aria-pressed="false" title="午夜黑胶（深色模式）" aria-label="午夜黑胶主题"></button>
@@ -37,7 +38,7 @@
   <div class="mobile-mode-bar" id="mobileModeBar">
     <div class="mode-switch" role="group" aria-label="移动端工作模式">
       <button type="button" data-mode="transfer" aria-pressed="true">⇄ 搬家</button>
-      <button type="button" data-mode="workshop" aria-pressed="false">☰ 工坊</button>
+      <button type="button" data-mode="workshop" aria-pressed="false">☰ 整理</button>
       <button type="button" data-mode="taste" aria-pressed="false">⚓ 品味卡</button>
     </div>
   </div>
@@ -74,22 +75,28 @@
           <textarea id="link" rows="2" required placeholder="粘贴 App 分享文字或歌单链接（每行一个，最多 12 个），或拖拽文件到此处"></textarea>
           <div id="detected" role="status"></div>
         </div>
+        <details class="copy-guide">
+          <summary>不会复制歌单链接？看 3 步小贴士</summary>
+          <p>1. 在网易云、QQ 音乐等 App 打开你想处理的公开歌单 → 2. 点右上角「分享」→「复制链接」→ 3. 回到这里点「粘贴」即可。<br>提示：「我喜欢的音乐」通常默认为私密歌单，需先设为公开或转存成公开歌单再复制。</p>
+        </details>
         <div id="quick">
-          <label for="quickTarget">2 导入后前往</label>
+          <label for="quickTarget">2 导入后想做什么</label>
           <div class="intent-grid" id="intentPills" role="group" aria-label="快速场景">
             <button type="button" class="intent-pill" data-intent="auto" aria-pressed="true">⇄ 跨平台搬家</button>
             <button type="button" class="intent-pill" data-intent="taste" aria-pressed="false">⚓ 海港品味卡</button>
-            <button type="button" class="intent-pill" data-intent="library" aria-pressed="false">☰ 整理与导出</button>
+            <button type="button" class="intent-pill" data-intent="library" aria-pressed="false">☰ 整理与对比</button>
           </div>
-          <select id="quickTarget" aria-label="导入后前往">
-            <option value="auto">跨平台迁移 · 自动推荐目标</option>
-            <option value="apple">转到 Apple Music</option>
-            <option value="qq">转到 QQ 音乐</option>
-            <option value="netease">转到网易云音乐</option>
-            <option value="spotify">转到 Spotify</option>
-            <option value="taste">生成「海港音乐品味卡」</option>
-            <option value="library">只整理、合并与导出</option>
-          </select>
+          <div id="quickTargetWrap">
+            <select id="quickTarget" aria-label="导入后前往">
+              <option value="auto">目标平台：自动推荐</option>
+              <option value="apple">目标平台：Apple Music</option>
+              <option value="qq">目标平台：QQ 音乐</option>
+              <option value="netease">目标平台：网易云音乐</option>
+              <option value="spotify">目标平台：Spotify</option>
+              <option value="taste">生成「海港音乐品味卡」</option>
+              <option value="library">只整理、合并与导出</option>
+            </select>
+          </div>
         </div>
         <button type="submit" class="btn primary" id="submit">下一步 →</button>
       </form>
@@ -141,85 +148,96 @@
     <section id="transfer" hidden>
       <nav class="stepper-nav" aria-label="迁移步骤">
         <ol id="steps">
-          <li class="active"><button type="button" class="step-btn" data-step="1"><span class="step-num">1</span>配置与预检</button></li>
+          <li class="active"><button type="button" class="step-btn" data-step="1"><span class="step-num">1</span>确认歌单</button></li>
           <li><span class="step-sep" id="stepSep1"></span></li>
-          <li><button type="button" class="step-btn" data-step="2"><span class="step-num">2</span>交接导入</button></li>
+          <li><button type="button" class="step-btn" data-step="2"><span class="step-num">2</span>导入到目标 App</button></li>
           <li><span class="step-sep" id="stepSep2"></span></li>
-          <li><button type="button" class="step-btn" data-step="3"><span class="step-num">3</span>回读核验</button></li>
+          <li><button type="button" class="step-btn" data-step="3"><span class="step-num">3</span>检查漏歌</button></li>
         </ol>
       </nav>
 
-      <!-- Step 1: Prepare & Inline Precheck -->
+      <!-- Step 1: Simplified Confirm & Optional Advanced Precheck -->
       <div id="step1View">
         <div class="panel">
           <div class="route-grid">
             <div class="route-box">
-              <label for="fromList">来源歌单</label>
+              <label for="fromList">要搬走的歌单</label>
               <select id="fromList"></select>
               <div class="route-meta" id="sourceMeta"></div>
             </div>
             <button type="button" class="swap-circle" id="reverse" aria-label="交换迁移方向" title="选定单份来源与参考歌单后可互换方向">⇄</button>
             <div class="route-box">
-              <label for="target">目标平台</label>
+              <label for="target">搬到哪个平台</label>
               <select id="target"></select>
               <div class="route-meta"><span class="badge b-brand" id="targetCapBadge"></span></div>
             </div>
           </div>
           <div id="warningRoute"></div>
 
-          <div class="precheck-toggle" role="group" aria-label="参考歌单预检选项">
-            <button type="button" class="choice-card" id="preOff" aria-pressed="true">
-              <span class="radio-dot"></span>
-              <span>
-                <strong>跳过预检，直接按原歌名交接（推荐）</strong>
-                <small>最快路径：直接将完整清单交给目标端或 Soundiiz 自动匹配。</small>
-              </span>
-            </button>
-            <button type="button" class="choice-card" id="preOn" aria-pressed="false">
-              <span class="radio-dot"></span>
-              <span>
-                <strong>使用目标参考歌单做版本预检（可选）</strong>
-                <small>提前排查翻唱、Live、时长差异与缺歌，支持行内展开选版与搜歌。</small>
-              </span>
-            </button>
-          </div>
-
-          <div class="precheck-box" id="precheckBox" hidden>
-            <div class="refgrid">
-              <label>参考歌单<select id="catalog"></select></label>
-              <label>未确认歌曲的默认策略
-                <select id="policy">
-                  <option value="original">保留原歌名待搜索</option>
-                  <option value="skip">跳过并记入报告</option>
-                  <option value="blank">原位置留空</option>
-                </select>
-              </label>
-              <button type="button" class="btn-soft btn-sm" id="findLists">🔍 找 QQ 同名参考</button>
+          <details class="adv-precheck" id="precheckDetails">
+            <summary>进阶选项：对照目标平台已有歌单提前排查翻唱 / Live / 缺歌</summary>
+            <div class="precheck-toggle" role="group" aria-label="参考歌单预检选项">
+              <button type="button" class="choice-card" id="preOff" aria-pressed="true">
+                <span class="radio-dot"></span>
+                <span>
+                  <strong>跳过对照，直接按原歌名导入（推荐）</strong>
+                  <small>大多数用户选这项即可，最快开始导入。</small>
+                </span>
+              </button>
+              <button type="button" class="choice-card" id="preOn" aria-pressed="false">
+                <span class="radio-dot"></span>
+                <span>
+                  <strong>对照参考歌单提前选版本（进阶）</strong>
+                  <small>适合排查 Live / 混音差异，支持行内展开选版与搜歌。</small>
+                </span>
+              </button>
             </div>
-            <div id="routeHint"></div>
-          </div>
+            <div class="precheck-box" id="precheckBox" hidden>
+              <div class="refgrid">
+                <label>目标参考歌单<select id="catalog"></select></label>
+                <label>未确认歌曲的处理方式
+                  <select id="policy">
+                    <option value="original">保留原歌名待搜索</option>
+                    <option value="skip">跳过并记入报告</option>
+                    <option value="blank">原位置留空</option>
+                  </select>
+                </label>
+                <button type="button" class="btn-soft btn-sm" id="findLists">🔍 找 QQ 同名参考</button>
+              </div>
+              <div id="routeHint"></div>
+            </div>
+          </details>
         </div>
 
-        <!-- Step 1 In-Page Track Review Table -->
+        <!-- Step 1 Collapsible Track List (Open automatically when precheck has items to review) -->
         <div class="panel">
-          <div class="filter-bar">
-            <div class="pill-group" id="s1Filters"></div>
-            <input type="search" class="s1-search" id="s1Search" placeholder="快速定位歌名/歌手（仅用于查看，不影响交接总数）" aria-label="定位迁移曲目">
+          <div class="bar s1-collapse-head">
+            <div>
+              <strong>待导入曲目清单</strong>
+              <small id="s1Brief"></small>
+            </div>
+            <button type="button" class="btn btn-secondary btn-xs" id="toggleS1List">展开查看曲目与微调 ▼</button>
           </div>
-          <div class="s1-table" id="s1Table"></div>
-          <div class="table-foot" id="s1PagerBar">
-            <span id="s1Count"></span>
-            <div class="pager">
-              <button type="button" class="btn-secondary btn-xs" id="s1Prev">上一页</button>
-              <span id="s1Page" class="num"></span>
-              <button type="button" class="btn-secondary btn-xs" id="s1Next">下一页</button>
+          <div id="s1ListWrap" hidden>
+            <div class="filter-bar">
+              <div class="pill-group" id="s1Filters"></div>
+              <input type="search" class="s1-search" id="s1Search" placeholder="搜索定位曲目（仅用于查看，不影响导入总数）" aria-label="定位迁移曲目">
+            </div>
+            <div class="s1-table" id="s1Table"></div>
+            <div class="table-foot" id="s1PagerBar">
+              <span id="s1Count"></span>
+              <div class="pager">
+                <button type="button" class="btn-secondary btn-xs" id="s1Prev">上一页</button>
+                <span id="s1Page" class="num"></span>
+                <button type="button" class="btn-secondary btn-xs" id="s1Next">下一页</button>
+              </div>
             </div>
           </div>
         </div>
 
         <div class="step-footer">
-          <button type="button" class="btn btn-secondary btn-sm" id="report">↓ 下载预检报告 CSV</button>
-          <button type="button" class="btn primary" id="toStep2">下一步：去交接导入 →</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="report">↓ 下载清单报告 CSV</button>
+          <button type="button" class="btn primary" id="toStep2">下一步：开始导入 →</button>
         </div>
       </div>
 
@@ -250,26 +268,30 @@
 
           <!-- Channel A: Soundiiz Online -->
           <div id="fast">
+            <div class="plain-tip">
+              <strong>怎么导入最快？</strong>通过免费第三方工具 <strong>Soundiiz</strong> 扫码确认即可自动建单（约 1 分钟），无需手动复制。若不想经过第三方，直接点上方「📋 本地文本分批复制」。
+            </div>
             <label class="authorize" id="consentBox">
               <input type="checkbox" id="agree">
-              <span><strong>数据传输与授权确认：</strong>同意将本批歌单标题、歌名、歌手、专辑及目标平台提交给 Soundiiz 生成 24 小时临时导入链接。登录与写入均在独立窗口完成，本页暂存待核验曲目最长 24 小时。</span>
+              <span><strong>确认发送清单：</strong>同意将本批歌单标题与曲目信息发给 Soundiiz 生成 24 小时临时导入链接（登录与建单在独立窗口完成，SongPort 不接触你的账号密码）。</span>
             </label>
             <div id="split"></div>
             <div class="batch-grid" id="onlineBatches"></div>
             <p id="guide"></p>
             <div class="handoff-cta-row">
               <button type="button" class="btn primary" id="online">打开授权窗口 ↗</button>
-              <button type="button" class="btn btn-secondary" id="jumpCheck" hidden>我已导入，去核验 →</button>
+              <button type="button" class="btn btn-secondary" id="jumpCheck" hidden>我已导入，检查漏歌 →</button>
             </div>
             <div id="flowState" role="status"></div>
             <div id="returnCard" hidden></div>
           </div>
 
-          <!-- Channel B: Local Text Batches (In-Page) -->
+          <!-- Channel B: Local Text Batches (In-Page + Target App Cheat Sheet) -->
           <div id="textPanel" hidden>
+            <div class="plain-tip" id="textPlatformGuide"></div>
             <div class="text-banner">
               <div>
-                <strong>纯浏览器本地生成 · 不经由任何第三方服务</strong>
+                <strong>纯本地文本 · 不经过任何第三方</strong>
                 <div id="textCopySummary"></div>
               </div>
               <div class="batch-actions">
@@ -306,6 +328,7 @@
               <input type="text" id="verifyUrl" placeholder="粘贴目标歌单的 App 分享文字或公开完整链接" aria-label="目标歌单链接">
               <button type="button" class="btn primary btn-sm" id="runVerifyUrl">开始核对</button>
             </div>
+            <small class="verify-privacy-tip" id="verifyUrlTip">提示：刚新建的歌单若默认为“私密/仅自己可见”，请先临时设为公开再用链接核对（核完可改回私密），或切右侧上传文件。</small>
             <div class="verify-row" id="vmFile" hidden>
               <input type="file" id="verifyFile" accept=".txt,.csv,.json,.xlsx" aria-label="目标歌单导出文件">
               <button type="button" class="btn primary btn-sm" id="runVerifyFile">开始核对</button>
@@ -338,13 +361,19 @@
           <button type="button" data-view="diff" aria-pressed="false">歌单对比</button>
         </div>
         <div class="rules-wrap">
-          <small>匹配规则</small>
+          <small>去重规则</small>
           <select id="rules" aria-label="匹配规则">
-            <option value="smart">智能匹配</option>
-            <option value="strict">严格匹配</option>
-            <option value="text">仅歌名与歌手</option>
+            <option value="smart">智能去重（保留 Live/翻唱）</option>
+            <option value="strict">严格一致（专辑时长均相同）</option>
+            <option value="text">宽松去重（仅比歌名歌手）</option>
           </select>
         </div>
+      </div>
+
+      <div class="panel taste-empty" id="diffEmpty" hidden>
+        <h3>再导入 1 份歌单，即可找出两份歌单的共有与独有曲目</h3>
+        <p>导入另一份歌单后，可一键对比「仅 A 有」「共同歌曲」「仅 B 有」，并直接导出或送去跨平台补单。</p>
+        <button type="button" class="btn primary btn-sm" id="btnAddSecondForDiff">＋ 添加第 2 份歌单</button>
       </div>
 
       <div id="pair" hidden>
@@ -383,6 +412,7 @@
             <option value="artist">按歌手</option>
             <option value="seconds">时长降序</option>
           </select>
+          <button type="button" class="btn btn-soft btn-sm" id="sendWorkshopToTransfer">⇄ 把当前结果去搬家</button>
           <button type="button" class="btn btn-secondary btn-sm" id="copy">复制清单</button>
           <div class="popover-wrap">
             <button type="button" class="btn primary btn-sm" id="exportBtn">导出 ↓</button>
@@ -509,6 +539,9 @@
               <button type="button" class="filter-pill" data-theme="night" aria-pressed="false">午夜深海</button>
             </div>
             <div class="taste-privacy">
+              <label class="taste-note-label">自定义海报寄语（可选，最多 20 字）
+                <input type="text" id="tasteNote" maxlength="20" placeholder="例如：2026 冬日通勤歌单 / 送给阿明">
+              </label>
               <label><input type="checkbox" id="optShowTitle"> 海报显示歌单名称（默认隐藏）</label>
               <label><input type="checkbox" id="optShowArtists" checked> 海报展示歌手榜单 / 共同歌手</label>
             </div>

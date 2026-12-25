@@ -447,7 +447,7 @@ if(typeof document!=='undefined')(()=>{
   }
  };
 
- let tasteSub='single',curTheme='sunset',posterRatio='portrait',showTitle=false,showTopArtists=true;
+ let tasteSub='single',curTheme='sunset',posterRatio='portrait',showTitle=false,showTopArtists=true,customNote='';
  let activeTagId=null,lastSingle=null,lastDual=null;
  const themeOrder=['sunset','vinyl','mist','night'];
 
@@ -537,6 +537,7 @@ if(typeof document!=='undefined')(()=>{
   let y=812;
   ctx.fillStyle=th.text;ctx.font='800 68px '+font;ctx.fillText(report.harbor.title,128,y);y+=54;
   ctx.fillStyle=th.sub;ctx.font='500 31px '+font;y+=wrapText(ctx,report.harbor.tagline,128,y,820,44,2)*44+18;
+  if(customNote){ctx.fillStyle=th.accent;ctx.font='700 28px '+font;wrapText(ctx,'「'+customNote+'」',128,y,820,38,1);y+=46}
   if(showTitle&&report.title){ctx.fillStyle=th.muted;ctx.font='600 26px '+font;wrapText(ctx,'歌单：'+report.title,128,y,820,36,1);y+=46}
 
   const stats=[['样本曲目',report.trackCount+' 首'],['不同歌手',report.uniqueArtistCount+' 位'],['合作曲目',Math.round(report.collabRatio*100)+'%'],['累计时长',report.totalText]];
@@ -637,6 +638,7 @@ if(typeof document!=='undefined')(()=>{
   let y=812;
   ctx.fillStyle=th.text;ctx.font='800 64px '+font;ctx.fillText(report.relation.title,128,y);y+=52;
   ctx.fillStyle=th.sub;ctx.font='500 30px '+font;y+=wrapText(ctx,report.relation.tagline,128,y,820,44,2)*44+16;
+  if(customNote){ctx.fillStyle=th.accent;ctx.font='700 28px '+font;wrapText(ctx,'「'+customNote+'」',128,y,820,38,1);y+=46}
   if(showTitle){
    ctx.fillStyle=th.muted;ctx.font='600 25px '+font;
    wrapText(ctx,'A《'+report.nameA+'》 × B《'+report.nameB+'》',128,y,820,36,1);y+=44;
@@ -728,7 +730,11 @@ if(typeof document!=='undefined')(()=>{
   ctx.fillStyle=th.text;ctx.font='800 58px '+font;
   ctx.fillText(mode==='dual'?report.relation.title:report.harbor.title,112,y);y+=50;
   ctx.fillStyle=th.sub;ctx.font='500 26px '+font;
-  y+=wrapText(ctx,mode==='dual'?report.relation.tagline:report.harbor.tagline,112,y,610,38,2)*38+24;
+  y+=wrapText(ctx,mode==='dual'?report.relation.tagline:report.harbor.tagline,112,y,610,38,2)*38+20;
+  if(customNote){
+   ctx.fillStyle=th.accent;ctx.font='700 24px '+font;
+   wrapText(ctx,'「'+customNote+'」',112,y,640,34,1);y+=38;
+  }
   if(showTitle){
    ctx.fillStyle=th.muted;ctx.font='600 22px '+font;
    const tLine=mode==='dual'?('A《'+report.nameA+'》 × B《'+report.nameB+'》'):('歌单：'+report.title);
@@ -1000,6 +1006,7 @@ if(typeof document!=='undefined')(()=>{
   const next=themeOrder[(themeOrder.indexOf(curTheme)+1)%themeOrder.length];
   setPosterTheme(next);
  });
+ $('tasteNote')?.addEventListener('input',e=>{customNote=e.target.value.trim();redrawActivePoster()});
  $('optShowTitle')?.addEventListener('change',e=>{showTitle=e.target.checked;redrawActivePoster()});
  $('optShowArtists')?.addEventListener('change',e=>{showTopArtists=e.target.checked;redrawActivePoster()});
  $('btnSavePoster')?.addEventListener('click',()=>{

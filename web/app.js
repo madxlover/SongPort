@@ -38,19 +38,22 @@ for(const b of document.querySelectorAll('#siteThemes [data-site-theme]')){
 }
 try{const savedTheme=localStorage.getItem(themeStorage);if(savedTheme)applySiteTheme(savedTheme,false)}catch{}
 
-// Quick Intent Pills synced with #quickTarget
+// Quick Intent Pills synced with #quickTarget (hide redundant dropdown for Taste & Library)
 function syncIntentPills(){
  const v=$('quickTarget').value;
  const active=v==='taste'?'taste':v==='library'?'library':'auto';
  for(const b of document.querySelectorAll('#intentPills [data-intent]')){
   b.setAttribute('aria-pressed',String(b.dataset.intent===active));
  }
+ $('quickTargetWrap').hidden=active!=='auto';
 }
 for(const b of document.querySelectorAll('#intentPills [data-intent]')){
  b.onclick=()=>{
   const target=b.dataset.intent;
-  if(target==='auto'&&!['taste','library'].includes($('quickTarget').value))return;
-  $('quickTarget').value=target;syncIntentPills();
+  if(target==='auto'){
+   if(['taste','library'].includes($('quickTarget').value))$('quickTarget').value='auto';
+  }else $('quickTarget').value=target;
+  syncIntentPills();
  };
 }
 $('quickTarget').onchange=syncIntentPills;
@@ -229,39 +232,31 @@ $('link').onkeydown=e=>{
 };
 $('importForm').onsubmit=e=>{e.preventDefault();load($('link').value)};
 
-$('try').onclick=()=>{
- const samples=[
-  ['海边夜航',['海岸线','青色信号','潮汐','回到港口']],
-  ['周末漫游',['潮汐','海岸线','青色信号 (Live)','未读来信']]
- ];
+const demoSamples=[
+ ['海边夜航',[
+  {title:'海岸线',artist:'岛屿电台',album:'海边夜航',seconds:214},
+  {title:'青色信号',artist:'岛屿电台',album:'海边夜航',seconds:228},
+  {title:'潮汐',artist:'蓝鲸',album:'深海来信',seconds:200},
+  {title:'灯塔回声 (feat. 白鸥)',artist:'岛屿电台',album:'海边夜航',seconds:245},
+  {title:'港口夜景 (Live)',artist:'岛屿电台',album:'2025 现场实录',seconds:262},
+  {title:'回到港口',artist:'海风乐队',album:'岸边',seconds:230}
+ ]],
+ ['周末漫游',[
+  {title:'潮汐',artist:'蓝鲸',album:'深海来信',seconds:200},
+  {title:'海岸线',artist:'岛屿电台',album:'海边夜航',seconds:214},
+  {title:'青色信号 (Live)',artist:'岛屿电台',album:'2025 现场实录',seconds:240},
+  {title:'落日航道 (feat. 蓝鲸)',artist:'海风乐队',album:'周末漫游',seconds:218},
+  {title:'未读来信',artist:'白鸥',album:'周末漫游',seconds:195},
+  {title:'午夜慢船',artist:'蓝鲸',album:'深海来信',seconds:286}
+ ]]
+];
+function loadDemo(goTaste){
  if(library.length){notify('请先清空工作台再载入体验数据');return}
- run(samples,async ([name,titles])=>({name,platform:'demo',count:4,tracks:titles.map((title,i)=>({
-   title,position:i+1,artist:title==='潮汐'?'蓝鲸':'岛屿电台',album:name,seconds:title==='潮汐'?200:210
- }))}));
-};
-$('tryTaste').onclick=()=>{
- const samples=[
-  ['海边夜航',[
-   {title:'海岸线',artist:'岛屿电台',album:'海边夜航',seconds:214},
-   {title:'青色信号',artist:'岛屿电台',album:'海边夜航',seconds:228},
-   {title:'潮汐',artist:'蓝鲸',album:'深海来信',seconds:200},
-   {title:'灯塔回声 (feat. 白鸥)',artist:'岛屿电台',album:'海边夜航',seconds:245},
-   {title:'港口夜景 (Live)',artist:'岛屿电台',album:'2025 现场实录',seconds:262},
-   {title:'回到港口',artist:'海风乐队',album:'岸边',seconds:230}
-  ]],
-  ['周末漫游',[
-   {title:'潮汐',artist:'蓝鲸',album:'深海来信',seconds:200},
-   {title:'海岸线',artist:'岛屿电台',album:'海边夜航',seconds:214},
-   {title:'青色信号 (Live)',artist:'岛屿电台',album:'2025 现场实录',seconds:240},
-   {title:'落日航道 (feat. 蓝鲸)',artist:'海风乐队',album:'周末漫游',seconds:218},
-   {title:'未读来信',artist:'白鸥',album:'周末漫游',seconds:195},
-   {title:'午夜慢船',artist:'蓝鲸',album:'深海来信',seconds:286}
-  ]]
- ];
- if(library.length){notify('请先清空工作台再载入品味卡示例');return}
- $('quickTarget').value='taste';syncIntentPills();
- run(samples,async ([name,tracks])=>({name,platform:'demo',count:tracks.length,tracks:tracks.map((t,i)=>({...t,position:i+1}))}));
-};
+ $('quickTarget').value=goTaste?'taste':'library';syncIntentPills();
+ run(demoSamples,async ([name,tracks])=>({name,platform:'demo',count:tracks.length,tracks:tracks.map((t,i)=>({...t,position:i+1}))}));
+}
+$('try').onclick=()=>loadDemo(false);
+$('tryTaste').onclick=()=>loadDemo(true);
 
 $('addMore').onclick=()=>{
  document.body.classList.toggle('adding');
@@ -310,8 +305,14 @@ function syncPrecheckUI(){
  $('preOff').setAttribute('aria-pressed',String(!precheckEnabled));
  $('preOn').setAttribute('aria-pressed',String(precheckEnabled));
  $('precheckBox').hidden=!precheckEnabled;
+ if(precheckEnabled)$('precheckDetails').open=true;
  if(!precheckEnabled&&$('catalog').value!=='-1'){$('catalog').value='-1'}
 }
+$('toggleS1List').onclick=()=>{
+ const open=$('s1ListWrap').hidden;
+ $('s1ListWrap').hidden=!open;
+ $('toggleS1List').textContent=open?'收起曲目明细 ▲':'展开查看曲目与微调 ▼';
+};
 $('preOff').onclick=()=>{precheckEnabled=false;syncPrecheckUI();replan()};
 $('preOn').onclick=()=>{
  precheckEnabled=true;
@@ -366,8 +367,17 @@ function showPlan(){
   :'📋 仅支持纯本地文本分批交接';
  $('targetCapBadge').className='badge '+(online?'b-brand':'b-warn');
  current={name:label+'-迁移清单',targetPlatform:label,count:rows.length,tracks:rows,status:routePreview.length?'preview-only':'workspace'};
- $('toStep2').textContent='下一步：交接导入（'+rows.filter(r=>r.title&&r.artist).length+' 首）→';
- $('toStep2').disabled=!rows.filter(r=>r.title&&r.artist).length;
+ const sendable=rows.filter(r=>r.title&&r.artist).length;
+ $('toStep2').textContent='下一步：开始导入（'+sendable+' 首）→';
+ $('toStep2').disabled=!sendable;
+ const needReview=plan.filter(x=>x.status==='review'||x.status==='missing').length;
+ $('s1Brief').textContent=ref
+  ?('共 '+plan.length+' 首 · 已匹配 '+plan.filter(x=>x.status==='matched'||x.status==='manual').length+' 首，待确认 '+needReview+' 首')
+  :('共 '+sendable+' 首 · 无需逐首设置，可直接点击下方「下一步：开始导入」');
+ if(ref&&needReview>0&&$('s1ListWrap').hidden){
+  $('s1ListWrap').hidden=false;
+  $('toggleS1List').textContent='收起曲目明细 ▲';
+ }
  renderStep1Table();
  handoffUI();
 }
@@ -640,13 +650,30 @@ function resetView(){
 }
 
 function setView(next){
- if(next==='diff'&&library.length<2){notify('请再导入 1 份歌单即可对比');return}
  view=next;
  if(next!=='transfer'&&next!=='taste')lastWorkshopView=next;
  if(view!=='all')chosen=-1;
  $('search').value=$('filter').value='';$('sort').value='position';
  build();
 }
+$('btnAddSecondForDiff').onclick=()=>$('addMore').click();
+$('sendWorkshopToTransfer').onclick=()=>{
+ if(!list.length){notify('当前列表为空，无法送去搬家');return}
+ const label=(current?.name||'整理结果').slice(0,40)+'（'+list.length+'首）';
+ const tracks=list.map((r,i)=>({title:r.title,artist:r.artist,album:r.album||'',seconds:r.seconds||null,position:i+1,id:r.id||''}));
+ const existingIdx=library.findIndex(d=>d.platform==='file'&&d.name===label);
+ let idx;
+ if(existingIdx>=0){library[existingIdx].tracks=tracks;library[existingIdx].count=tracks.length;idx=existingIdx}
+ else{
+  if(library.length>=12){notify('工作台已满 12 份，请先移除不需要的歌单');return}
+  library.push({name:label,platform:'file',count:tracks.length,tracks,status:current?.status==='preview-only'?'preview-only':'file'});
+  idx=library.length-1;
+ }
+ syncSourcesIncremental(0);
+ $('fromList').value=String(idx);chooseCatalog(-1);setView('transfer');
+ if(window.setTransferStep)window.setTransferStep(1);
+ notify('已将当前 '+tracks.length+' 首结果设为搬家来源');
+};
 
 for(const t of document.querySelectorAll('#tabs [data-view]')){
  t.onclick=()=>{if(t.dataset.view===view&&chosen<0)return;chosen=-1;setView(t.dataset.view)};
@@ -707,9 +734,15 @@ function build(){
  if(isTransfer){replan();return}
  if(isTaste){if(window.renderTasteView)window.renderTasteView();return}
 
- $('pair').hidden=!diff;
- $('vennGrid').hidden=!diff;
+ const needMoreDiff=diff&&library.length<2;
+ $('diffEmpty').hidden=!needMoreDiff;
+ $('pair').hidden=!diff||needMoreDiff;
+ $('vennGrid').hidden=!diff||needMoreDiff;
  $('statBar').hidden=diff;
+ $('listing').hidden=needMoreDiff;
+ $('tip').hidden=needMoreDiff;
+ $('warning').hidden=needMoreDiff;
+ if(needMoreDiff)return;
  $('mergeOptions').hidden=!merging;
  $('filter').hidden=view!=='all';
 
@@ -867,7 +900,7 @@ function render(){
  }
  $('count').textContent=list.length?'当前结果 '+list.length+' 首 · 导出包含全部筛选结果（按 / 键快速搜索）':'没有符合条件的歌曲';
  $('prev').disabled=!page;$('next').disabled=(page+1)*limit>=list.length;
- $('copy').disabled=$('exportBtn').disabled=!list.length;
+ $('copy').disabled=$('exportBtn').disabled=$('sendWorkshopToTransfer').disabled=!list.length;
  $('page').textContent=(page+1)+' / '+Math.max(1,Math.ceil(list.length/limit));
 }
 for(const [id,step] of [['prev',-1],['next',1]])$(id).onclick=()=>{page+=step;render();$('listing').scrollIntoView({behavior:'smooth'})};

@@ -18,7 +18,7 @@
   .audit-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .verify-guide { grid-template-columns: 1fr; }
   .taste-grid { grid-template-columns: 1fr; }
-  .taste-poster-col { position: static; }
+  .taste-poster-col { position: static; order: -1; }
 }
 
 /* Mobile: < 640px */

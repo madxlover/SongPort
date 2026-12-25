@@ -85,8 +85,18 @@ $('findLists').onclick=()=>{
  box.append(search);
 };
 
-// ===== Local Text Batches (In-Page with Copied Tracking) =====
+// ===== Local Text Batches (In-Page with Platform Cheat Sheet & Copied Tracking) =====
+const textAppGuides={
+ qq:['QQ 音乐手机导入 3 步小抄','① 复制下方批次文本 → ② 打开手机 QQ 音乐「我的」→「导入外部歌单」→「文字导入」→ ③ 粘贴并确认新建歌单。'],
+ netease:['网易云音乐手机导入 3 步小抄','① 复制下方批次文本 → ② 打开网易云音乐「我的」→ 歌单区右上角「···」→「导入外部歌单」→「文字导入」→ ③ 粘贴并确认。'],
+ apple:['Apple Music 提示','Apple Music 手机端暂不支持直接粘贴文字建单，推荐点击上方「⚡ Soundiiz 免复制」或「 Apple 官方直连」。'],
+ spotify:['Spotify 提示','Spotify 客户端不支持直接粘贴纯文本，推荐点击上方「⚡ Soundiiz 免复制」自动导入。']
+};
 function renderTextBatches(){
+ const targetId=$('target').value;
+ const [gTitle,gDesc]=textAppGuides[targetId]||['目标 App 导入通用小抄','① 复制下方批次文本 → ② 打开目标 App 的「导入外部歌单 / 文字导入」入口 → ③ 粘贴并核对识别结果（若不支持粘贴，可下载 TXT 备份）。'];
+ const gBox=$('textPlatformGuide');
+ gBox.replaceChildren(el('strong',gTitle+'：'),gDesc);
  const rows=flow?.rows||[];
  const chunks=Bridge.batches(rows);
  const listBox=$('textBatchList');listBox.replaceChildren();
@@ -153,6 +163,7 @@ function setVerifyMode(mode){
  $('vmUrlBtn').setAttribute('aria-pressed',String(mode==='url'));
  $('vmFileBtn').setAttribute('aria-pressed',String(mode==='file'));
  $('vmUrl').hidden=mode!=='url';
+ $('verifyUrlTip').hidden=mode!=='url';
  $('vmFile').hidden=mode!=='file';
  $('verifyMsg').textContent='';
 }
@@ -446,7 +457,8 @@ function paintFlow(){
  $('nameLockHint').hidden=!locked;
  $('guide').textContent='将在独立新窗口打开 Soundiiz，授权确认后返回此页进入 Step 3 核验结果。';
  $('online').disabled=!!task.pending||!batch.length||!title||(!valid&&!$('agree').checked);
- $('online').textContent=task.pending?'准备中…':valid?'继续在 Soundiiz 确认 ↗':'发送第 '+(i+1)+' 批（'+batch.length+' 首）并打开授权窗口 ↗';
+ const multi=task.rows.length>200;
+ $('online').textContent=task.pending?'准备中…':valid?'继续在 Soundiiz 确认 ↗':multi?'发送第 '+(i+1)+' 批（'+batch.length+' 首）并打开授权页 ↗':'发送到 Soundiiz 并打开授权页（'+batch.length+' 首）↗';
  $('agree').disabled=!!task.pending||!!valid;
  $('split').querySelectorAll('select').forEach(s=>{s.disabled=!!task.pending;s.selectedIndex=i});
  $('flowState').textContent=task.message||(!valid&&!$('agree').checked?'⚠ 请先勾选上方数据传输确认以启用发送按钮':'');
