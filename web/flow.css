@@ -358,7 +358,19 @@
 }
 .dup-keep-all input { accent-color: var(--brand-500); width: 15px; height: 15px; }
 
-/* ===== Mode C: Harbor Taste Card (V0.9) ===== */
+/* ===== Mode C: Harbor Taste Card & Dual-Harbor Overlap (V0.9) ===== */
+.taste-subbar { margin-bottom: 14px; }
+.taste-empty { text-align: center; padding: 36px 24px; }
+.taste-empty h3 { font-size: 18px; margin-bottom: 8px; }
+.taste-empty p { color: var(--text-secondary); font-size: 13px; margin-bottom: 16px; }
+.dual-pick-row {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;
+}
+.dual-pick-row select {
+  flex: 1; min-width: 150px; background: var(--bg-canvas); border: 1px solid var(--border-strong);
+  border-radius: 10px; padding: 9px 11px; font-size: 13px; font-weight: 600;
+}
+.dual-shared-list { display: flex; flex-direction: column; gap: 6px; }
 .taste-grid {
   display: grid; grid-template-columns: 1.25fr 0.85fr; gap: 18px; align-items: start;
 }

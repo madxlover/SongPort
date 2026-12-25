@@ -328,6 +328,7 @@
         <select id="a" aria-label="歌单 A"></select>
         <button type="button" class="swap-circle" id="swap" aria-label="交换歌单">⇄</button>
         <select id="b" aria-label="歌单 B"></select>
+        <button type="button" class="btn btn-soft btn-sm" id="btnDiffToTaste">⚓ 生成双港交集海报 →</button>
       </div>
       <div class="venn-grid" id="vennGrid" hidden></div>
 
@@ -388,9 +389,23 @@
       </div>
     </section>
 
-    <!-- MODE C: Harbor Taste Card (V0.9 Local-Only Analytics & Poster) -->
+    <!-- MODE C: Harbor Taste Card (V0.9 Local-Only Single & Dual-Harbor Analytics & Poster) -->
     <section id="tasteView" hidden>
-      <div class="taste-grid">
+      <div class="bar taste-subbar">
+        <div class="mode-switch" id="tasteModeTabs" role="tablist" aria-label="品味卡模式">
+          <button type="button" data-tsub="single" aria-pressed="true">⚓ 单歌单品味卡</button>
+          <button type="button" data-tsub="dual" aria-pressed="false">⇄ 双港交集默契卡</button>
+        </div>
+        <small>全部在浏览器本地计算与绘制，不上传歌单数据</small>
+      </div>
+
+      <div class="panel taste-empty" id="tasteDualEmpty" hidden>
+        <h3>需要至少 2 份歌单才能生成「双港交集卡」</h3>
+        <p>再导入一份你自己的或好友的公开歌单，即可生成曲目重合度、共同歌手与竖版双港交集海报。</p>
+        <button type="button" class="btn primary btn-sm" id="btnAddSecondForDual">＋ 添加第 2 份歌单</button>
+      </div>
+
+      <div class="taste-grid" id="tasteStudioGrid">
         <div class="taste-main">
           <div class="panel">
             <div class="bar taste-top">
@@ -399,10 +414,15 @@
                 <h2 id="tasteTitle" class="taste-heading"></h2>
                 <p id="tasteTagline" class="taste-tagline"></p>
               </div>
-              <div class="taste-src-wrap">
+              <div class="taste-src-wrap" id="tasteSingleControls">
                 <label for="tasteSource">分析对象</label>
                 <select id="tasteSource" aria-label="选择品味卡分析歌单"></select>
               </div>
+            </div>
+            <div class="dual-pick-row" id="tasteDualControls" hidden>
+              <select id="tasteDualA" aria-label="对比歌单 A"></select>
+              <button type="button" class="swap-circle" id="tasteDualSwap" aria-label="交换对比歌单">⇄</button>
+              <select id="tasteDualB" aria-label="对比歌单 B"></select>
             </div>
             <div class="taste-reason-box" id="tasteReason"></div>
             <div class="taste-warn" id="tastePreviewWarn" hidden></div>
@@ -418,7 +438,7 @@
             <div class="taste-explain" id="tasteExplain" hidden></div>
           </div>
 
-          <div class="panel">
+          <div class="panel" id="tasteSingleExtras">
             <div class="bar">
               <h3>最常收藏歌手 Top 5</h3>
               <small>按歌单曲目数统计，非播放次数</small>
@@ -427,6 +447,18 @@
             <div class="taste-ver-head">
               <strong>常见版本标注</strong>
               <div class="pill-group" id="tasteVersions"></div>
+            </div>
+          </div>
+
+          <div class="panel" id="tasteDualExtras" hidden>
+            <div class="bar">
+              <h3>共同收藏歌手</h3>
+              <small>按两份歌单规范化艺人集合求交集</small>
+            </div>
+            <div class="pill-group taste-tags" id="dualSharedArtists"></div>
+            <div class="taste-ver-head">
+              <strong>共同曲目节选（最多展示 12 首）</strong>
+              <div class="dual-shared-list" id="dualSharedTracks"></div>
             </div>
           </div>
         </div>
@@ -447,7 +479,7 @@
             </div>
             <div class="taste-privacy">
               <label><input type="checkbox" id="optShowTitle"> 海报显示歌单名称（默认隐藏）</label>
-              <label><input type="checkbox" id="optShowArtists" checked> 海报展示 Top 3 歌手</label>
+              <label><input type="checkbox" id="optShowArtists" checked> 海报展示歌手榜单 / 共同歌手</label>
             </div>
             <div class="taste-actions">
               <button type="button" class="btn primary" id="btnSavePoster">↓ 保存高清竖版海报 PNG</button>

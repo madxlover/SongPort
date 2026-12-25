@@ -68,3 +68,57 @@ test('summaryText hides private playlist title by default and respects preview n
  const namedText=SongTaste.summaryText(r,{showTitle:true,showTopArtists:false});
  assert.ok(namedText.includes('私密深夜歌单'));
 });
+
+test('dual compareTaste computes synced overlap, shared artists and privacy-safe summary',()=>{
+ const a={name:'我的私有歌单A',tracks:[
+  {title:'海岸线',artist:'岛屿电台',seconds:210},
+  {title:'潮汐',artist:'蓝鲸',seconds:200},
+  {title:'青色信号',artist:'岛屿电台',seconds:210},
+  {title:'回到港口',artist:'岛屿电台',seconds:210}
+ ]};
+ const b={name:'好友歌单B',tracks:[
+  {title:'潮汐',artist:'蓝鲸',seconds:200},
+  {title:'海岸线',artist:'岛屿电台',seconds:210},
+  {title:'青色信号',artist:'岛屿电台',seconds:210},
+  {title:'未读来信',artist:'海风乐队',seconds:215}
+ ]};
+ const r=SongTaste.compareTaste(a,b);
+ assert.equal(r.sharedCount,3);
+ assert.equal(r.onlyACount,1);
+ assert.equal(r.onlyBCount,1);
+ assert.equal(r.unionCount,5);
+ assert.equal(r.relation.id,'synced');
+ assert.equal(r.sharedArtistCount,2);
+ const hidden=SongTaste.dualSummaryText(r,{showTitle:false,showTopArtists:true});
+ assert.ok(!hidden.includes('我的私有歌单A'));
+ assert.ok(hidden.includes('共同曲目 3 首'));
+ const shown=SongTaste.dualSummaryText(r,{showTitle:true,showTopArtists:false});
+ assert.ok(shown.includes('我的私有歌单A'));
+});
+
+test('dual compareTaste detects same-artist-different-songs echo and parallel harbors',()=>{
+ const a={name:'A',tracks:[
+  {title:'Song 1',artist:'周杰伦',seconds:200},
+  {title:'Song 2',artist:'王菲',seconds:210},
+  {title:'Song 3',artist:'陈奕迅',seconds:220}
+ ]};
+ const b={name:'B',tracks:[
+  {title:'Song 4',artist:'周杰伦',seconds:200},
+  {title:'Song 5',artist:'王菲',seconds:210},
+  {title:'Song 6',artist:'林俊杰',seconds:220}
+ ]};
+ const echo=SongTaste.compareTaste(a,b);
+ assert.equal(echo.sharedCount,0);
+ assert.equal(echo.sharedArtistCount,2);
+ assert.equal(echo.relation.id,'echo');
+
+ const c={name:'C',tracks:[
+  {title:'Track X',artist:'Artist X',seconds:200},
+  {title:'Track Y',artist:'Artist Y',seconds:210},
+  {title:'Track Z',artist:'Artist Z',seconds:220}
+ ]};
+ const parallel=SongTaste.compareTaste(a,c);
+ assert.equal(parallel.sharedCount,0);
+ assert.equal(parallel.sharedArtistCount,0);
+ assert.equal(parallel.relation.id,'parallel');
+});
