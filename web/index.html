@@ -4,9 +4,9 @@
 <section id="hero">
 <div class="poster"><div class="eyebrow">SONGPORT　/　歌单港</div><h1>换个平台，<br>带上你的歌单。</h1></div>
 <div class="intro"><h2>读懂你的歌单</h2><p>生成专属品味海报，或选择迁移和整理。</p>
-<form><div class="bar"><label for="link">1　添加歌单</label><button id="pick" disabled type="button">文件</button><button id="paste" type="button">粘贴</button></div>
+<form><div class="bar"><label for="link">1　歌单链接</label><button type="button" id="howLink">怎么获取？</button><button id="pick" disabled type="button">选文件</button><button id="paste" type="button">粘贴</button></div>
 <input hidden type="file" multiple id="files" accept=".txt,.xlsx,.json,.csv">
-<textarea id="link" rows="2" required placeholder="直接粘贴 App 分享文字或歌单链接"></textarea><div id="detected" role="status"></div>
+<div id="linkSteps">在音乐 App 打开歌单 → 分享 → 复制链接</div><textarea aria-describedby="linkSteps detected" id="link" rows="2" required placeholder="回到这里粘贴整段分享文字，不用删字"></textarea><div id="detected" role="status"></div>
 <div id="quick"><label for="quickTarget">2　选择用途</label><select id="quickTarget" aria-label="导入后前往"><option value="taste">分析听歌性格 · 生成海报</option><option value="auto">导入后再选</option><option value="apple">Apple Music</option><option value="qq">QQ 音乐</option><option value="netease">网易云音乐</option><option value="spotify">Spotify</option><option value="library">只整理和导出</option></select></div>
 <button class="primary" id="submit" disabled>下一步　→</button></form>
 <button id="tasteStart" disabled>✦　先看看品味海报</button><button id="try">没有链接？用示例体验合并和对比</button>

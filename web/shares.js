@@ -41,7 +41,16 @@ if(typeof module!=='undefined')module.exports=ShareText;
 function showDetected(){
  const txt=document.getElementById('link').value;
  const urls=ShareText.extract(txt);
- document.getElementById('detected').textContent=!txt.trim()?'':urls.length?
+ const tip=document.getElementById('detected');
+ tip.classList.add('bad');
+ if(urls.some(link=>/\/(?:song|songdetail|album|albumdetail|track)(?:[/?#.]|$)/i.test(link))){
+  tip.textContent='这是单曲或专辑链接。请回到有整份歌曲列表的歌单页，再点分享。';return
+ }
+ if(urls.some(link=>ShareText.provider(link)==='未识别平台')){
+  tip.textContent='包含不支持的网址。请用网易云、QQ 音乐等支持平台的歌单链接，或选文件导入。';return
+ }
+ tip.classList.toggle('bad',!urls.length);
+ tip.textContent=!txt.trim()?'':urls.length?
    '识别到 '+urls.length+' 个链接 · '+Array.from(new Set(urls.map(ShareText.provider))).join('、'):'未发现链接，请从歌单分享菜单复制';
 }
 if(typeof document!=='undefined'){

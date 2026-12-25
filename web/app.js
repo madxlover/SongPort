@@ -15,7 +15,7 @@ $('close').onclick=()=>dialog.close();
 $('help').onclick=()=>modal('使用指南','文件格式：UTF-8 TXT 每行「歌名 - 歌手」，CSV 或 XLSX 首行含「歌名」「歌手」，JSON 为 SongPort 曲目清单。最多 12 份、共 25000 首。文件在浏览器解析，导出 Excel 时将所选行提交本服务。迁移时可在当前标签页暂存进度；其余工作请先导出。\n\n1. 在音乐 App 打开公开歌单 → 分享 → 复制链接；整段文字可直接粘贴。短链失效时请在浏览器打开后复制完整网址。\n\n2. 网易云、QQ、咪咕和波点按来源数量核对。酷我、酷狗和汽水仅提供预览，可能不完整。酷狗请使用电脑端精选辑地址。无需提供登录信息。\n\n3. 按歌名、歌手或专辑搜索。多歌手排序、大小写和全半角会归一化。按需选择匹配规则，切换规则或增减歌单会重置复核。导出包含所有符合筛选的结果，不限当前页。\n\n解析时服务会短期保存任务和结果，默认成功后缓存 5 分钟。历史记录仅在本浏览器保存最近 10 个歌单的标题和入口。封面为示意插画。Apple Music 官方直连需另行配置和确认。');
 fetch('/healthz').then(r=>r.json()).then(h=>{
  if(!h.browser){
-  for(const id of ['kugou','bodian'])document.getElementById('src-'+id)?.remove();
+  for(const id of ['kugou','bodian'])document.getElementById('src-'+id)?.closest('button')?.remove();
  }
 }).catch(()=>{});
 for(const [id,[name,color,mark]] of Object.entries(sources)){
@@ -419,3 +419,42 @@ async function download(ext){
  const a=el('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
  }catch{notify('导出未完成，请重试或选择其他格式')}
 }
+const guideLabels={
+ netease:['网易云音乐','打开「我的」，在创建或收藏的歌单里点一份歌单。'],
+ qq:['QQ 音乐','打开「我的」，在自建或收藏歌单里点歌单封面。'],
+ qishui:['汽水音乐','在个人页打开要分享的歌单。当前可能只能读取部分歌曲。'],
+ kugou:['酷狗音乐','打开歌单详情。带 gcid 的链接和酷狗口令暂不支持，可改用数字编号的网页链接或文件。'],
+ kuwo:['酷我音乐','从我的歌单中打开歌单详情。当前只能读取公开预览。'],
+ bodian:['波点音乐','从个人页进入歌单详情，选择公开歌单。'],
+ migu:['咪咕音乐','从我的音乐进入歌单详情，选择公开歌单。']
+};
+function linkGuide(id){
+ modal('怎样复制歌单链接？');
+ const box=$('content'),picker=el('select'),steps=el('div','','linkGuide');
+ picker.setAttribute('aria-label','选择音乐 App');
+ for(const [key,[name]] of Object.entries(guideLabels))picker.add(new Option(name,key));
+ picker.value=id;
+ function paint(){
+  steps.replaceChildren();
+  const lines=[['打开整份歌单',guideLabels[picker.value][1]],['点「分享」或右上角「···」','在分享面板里找「复制链接」，可左右滑动查看。请用歌单顶部的分享按钮，避开单首歌曲旁的菜单。'],['回到 SongPort 粘贴','整段文字都可粘贴。看到平台名称和链接数后点「下一步」。']];
+  lines.forEach(([title,desc],i)=>{
+   const row=el('div'),info=el('div');info.append(el('strong',title),el('small',desc));row.append(el('b',String(i+1)),info);steps.append(row)
+  });
+ }
+ picker.onchange=paint;paint();
+ const sample=btn('用网易云示例试填一次',()=>{
+  const input=$('link');
+  if(input.value.trim())return;
+  input.value='分享歌单「全球播放量最高的75首欧美金曲」 https://music.163.com/playlist?id=14060894592';
+  dialog.close();showDetected();input.focus()
+ });
+ sample.disabled=!!$('link').value.trim();
+ box.append(picker,steps,el('small','找不到分享按钮？私密歌单或「我喜欢」可能限制分享，可直接导入自己的 TXT、CSV、XLSX 或 JSON 文件。'),sample);
+}
+$('howLink').onclick=()=>linkGuide('netease');
+for(const id of Object.keys(guideLabels)){
+ const s=$('src-'+id);if(!s)continue;
+ const b=btn('',()=>linkGuide(id));b.className='sourceHelp';b.setAttribute('aria-label',guideLabels[id][0]+'复制歌单教程');
+ b.append(s);$('platforms').append(b);
+}
+$('platforms').querySelector('small').textContent='点平台看教程';

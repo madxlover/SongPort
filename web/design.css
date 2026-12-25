@@ -88,3 +88,16 @@ footer{margin:26px 0 15px;padding-top:14px}
 #hero #pick{margin-left:auto}
 #hero #paste{font-size:13px;background:#ecf6f1;color:#006b53;padding:5px 11px}
 #detected:not(:empty){font-size:12px;color:#06785f;overflow-wrap:anywhere;margin:-6px 0 10px}
+#hero form>.bar{gap:6px}
+#hero #howLink{padding:6px 3px;font-size:13px;color:#05634f;text-decoration:underline;text-underline-offset:3px}
+#linkSteps{font-size:13px;color:#416660;margin:5px 0 9px}
+#hero #link{margin-top:0}
+#platforms .sourceHelp{padding:4px;font-size:inherit}
+#platforms{gap:10px}
+#detected.bad{color:#9f4215}
+.linkGuide>div{display:flex;gap:12px;margin:14px 0}
+.linkGuide b{flex:none;display:grid;place-items:center;width:28px;height:28px;background:#e1f3ee;color:#06755e;border-radius:50%}
+.linkGuide small{margin:3px 0!important}
+#content .linkGuide+small+button{background:#08725f;color:white;margin-top:14px;justify-content:center}
+@media(max-width:800px){#platforms{gap:4px}#platforms>small{display:block;width:100%;text-align:center}}
+@media(max-width:370px){#hero form>.bar{gap:3px}#hero #howLink,#hero #pick,#hero #paste,#hero form>.bar label,#linkSteps{font-size:12px}}
