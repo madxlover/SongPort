@@ -54,11 +54,20 @@ class WebTest(unittest.TestCase):
             self.assertEqual(self.post(headers=headers).status_code,202)
 
     def test_catalog(self):
+        import catalog
         with patch('catalog.search', return_value=[{'title':'A'}]) as lookup:
             r=self.c.post('/catalog', json={'platform':'netease','title':'A'})
             self.assertEqual(r.json()['songs'][0]['title'],'A')
             self.assertEqual(self.c.post('/catalog',json={'platform':'other','title':'A'}).status_code,400)
             lookup.assert_called_once()
+        with patch('catalog._qq_lists_musicu', side_effect=OSError('blocked')), \
+             patch('catalog._qq_lists_soso', return_value=[{'id':'123','name':catalog._clean_text('<em>周杰伦</em> &amp; 精选'),'count':99}]):
+            res=catalog.qq_lists('周杰伦')
+            self.assertEqual(res,[{'id':'123','name':'周杰伦 & 精选','count':99}])
+        with patch('catalog.qq_lists', side_effect=ValueError('unavailable')):
+            r=self.c.post('/catalog', json={'platform':'qq','kind':'playlist','title':'周杰伦'})
+            self.assertEqual(r.status_code,502)
+            self.assertIn('QQ 歌单搜索暂不可用',r.json()['error'])
 
     def test_handoff_consent_and_limit(self):
         data=dict(title='test',target='qq',tracks=[dict(title='Test',artists=['Example'])])

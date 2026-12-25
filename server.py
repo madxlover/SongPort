@@ -199,6 +199,8 @@ async def lookup(request: Request):
             songs = await asyncio.to_thread(catalog.search, platform, title.strip())
             return {'songs':songs}
         except Exception:
+            if data.get('kind')=='playlist' and platform=='qq':
+                return error('QQ 歌单搜索暂不可用（海外节点可能受限），请切回「粘贴链接」或直接输入歌单数字 ID。',502)
             return error('来源暂时无法查询，可保留原名或跳过。',502)
 
 
