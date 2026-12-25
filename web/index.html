@@ -13,7 +13,7 @@
   <div class="container header-inner">
     <a href="/" class="brand" id="brandLink">
       <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true">
-        <rect width="40" height="40" rx="12" fill="#097e68"/>
+        <rect class="brand-mark" width="40" height="40" rx="12"/>
         <path d="M8 21v-4m6 10V11m6 21V7m6 19V12m6 11v-6" stroke="white" stroke-width="3" stroke-linecap="round"/>
       </svg>
       <span>SongPort</span>
@@ -24,6 +24,12 @@
       <button type="button" data-mode="taste" aria-pressed="false">⚓ 海港品味卡</button>
     </div>
     <nav class="header-nav">
+      <div class="theme-swatches" id="siteThemes" role="group" aria-label="界面风格主题">
+        <button type="button" class="theme-dot td-harbor" data-site-theme="harbor" aria-pressed="true" title="海港晨青（默认）" aria-label="海港晨青主题"></button>
+        <button type="button" class="theme-dot td-sunset" data-site-theme="sunset" aria-pressed="false" title="落日胶片（暖调复古）" aria-label="落日胶片主题"></button>
+        <button type="button" class="theme-dot td-midnight" data-site-theme="midnight" aria-pressed="false" title="午夜黑胶（深色模式）" aria-label="午夜黑胶主题"></button>
+        <button type="button" class="theme-dot td-editorial" data-site-theme="editorial" aria-pressed="false" title="极简杂志（黑白工具风）" aria-label="极简杂志主题"></button>
+      </div>
       <button type="button" class="btn-ghost" id="hist">◷ 历史记录</button>
       <button type="button" class="btn-ghost" id="help">使用指南</button>
     </nav>
@@ -70,6 +76,11 @@
         </div>
         <div id="quick">
           <label for="quickTarget">2 导入后前往</label>
+          <div class="intent-grid" id="intentPills" role="group" aria-label="快速场景">
+            <button type="button" class="intent-pill" data-intent="auto" aria-pressed="true">⇄ 跨平台搬家</button>
+            <button type="button" class="intent-pill" data-intent="taste" aria-pressed="false">⚓ 海港品味卡</button>
+            <button type="button" class="intent-pill" data-intent="library" aria-pressed="false">☰ 整理与导出</button>
+          </div>
           <select id="quickTarget" aria-label="导入后前往">
             <option value="auto">跨平台迁移 · 自动推荐目标</option>
             <option value="apple">转到 Apple Music</option>
@@ -82,7 +93,10 @@
         </div>
         <button type="submit" class="btn primary" id="submit">下一步 →</button>
       </form>
-      <button type="button" id="try">没有链接？用示例体验合并和对比</button>
+      <div class="try-row">
+        <button type="button" id="try">体验合并与对比</button>
+        <button type="button" id="tryTaste">⚓ 用示例预览海港品味卡</button>
+      </div>
       <progress hidden id="progress" aria-label="解析进度"></progress>
       <div id="importQueue"></div>
       <div id="message" role="status"></div>
@@ -299,6 +313,12 @@
             <small id="verifyMsg" role="status"></small>
           </div>
 
+          <div class="verify-guide" id="verifyGuide">
+            <div class="vg-step"><span class="vg-num">1</span><div><strong>在目标端完成导入</strong><p>通过 Soundiiz 授权确认，或将文本批次粘贴到目标音乐 App。</p></div></div>
+            <div class="vg-step"><span class="vg-num">2</span><div><strong>复制新歌单链接或导出文件</strong><p>公开歌单可直接粘贴分享文案，私密歌单推荐导出文件本地核验。</p></div></div>
+            <div class="vg-step"><span class="vg-num">3</span><div><strong>逐首核对并生成补单</strong><p>自动标出匹配、版本/时长差异、缺失与逆序，可勾选一键补发。</p></div></div>
+          </div>
+
           <div id="outcome"></div>
         </div>
 
@@ -475,10 +495,18 @@
             <div class="poster-stage">
               <canvas id="tasteCanvas" aria-label="海港音乐品味卡竖版海报预览"></canvas>
             </div>
+            <div class="taste-ratio-row">
+              <div class="mini-seg" id="tasteRatioSeg" role="group" aria-label="海报比例">
+                <button type="button" data-ratio="portrait" aria-pressed="true">9:16 竖版海报</button>
+                <button type="button" data-ratio="square" aria-pressed="false">1:1 社交方图</button>
+              </div>
+              <button type="button" class="btn-ghost btn-xs" id="btnCycleTheme">🎨 换一套配色</button>
+            </div>
             <div class="taste-themes" id="tasteThemes" role="group" aria-label="海报主题色">
               <button type="button" class="filter-pill" data-theme="sunset" aria-pressed="true">日落青港</button>
+              <button type="button" class="filter-pill" data-theme="vinyl" aria-pressed="false">暖橘胶片</button>
               <button type="button" class="filter-pill" data-theme="mist" aria-pressed="false">晨雾白港</button>
-              <button type="button" class="filter-pill" data-theme="night" aria-pressed="false">午夜深海港</button>
+              <button type="button" class="filter-pill" data-theme="night" aria-pressed="false">午夜深海</button>
             </div>
             <div class="taste-privacy">
               <label><input type="checkbox" id="optShowTitle"> 海报显示歌单名称（默认隐藏）</label>
@@ -522,6 +550,9 @@
     </div>
   </div>
 </div>
+
+<!-- Playlist Role Quick Popover -->
+<div class="src-popover" id="srcPopover" hidden role="menu"></div>
 
 <!-- Lightweight Dialog for History / Help / Confirmation -->
 <dialog>

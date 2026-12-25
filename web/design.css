@@ -16,6 +16,7 @@
   .precheck-toggle { grid-template-columns: 1fr; }
   .refgrid { grid-template-columns: 1fr; }
   .audit-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .verify-guide { grid-template-columns: 1fr; }
   .taste-grid { grid-template-columns: 1fr; }
   .taste-poster-col { position: static; }
 }
@@ -63,9 +64,12 @@
   .s1-row .col-target, .s1-row .col-status { grid-column: 2 / 4; }
   .inline-drawer { padding: 12px; }
 
-  .row { grid-template-columns: 32px 1fr 48px; gap: 3px 8px; padding: 10px; }
+  .row { grid-template-columns: 32px 1fr 48px 30px; gap: 3px 6px; padding: 10px; }
   .row > div:nth-child(4) { display: none; }
   .row > div:nth-child(3) { grid-area: 2 / 2; color: var(--text-muted); font-size: 12px; }
+  .row-copy { opacity: .85; }
+  .theme-swatches { padding: 3px 5px; gap: 4px; }
+  .theme-dot { width: 15px; height: 15px; }
 
   .diff-row { grid-template-columns: 26px 1fr; gap: 6px; padding: 10px; }
   .diff-row .d-status, .diff-row .d-target { grid-column: 2; }

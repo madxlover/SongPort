@@ -242,6 +242,7 @@ function displayAudit(data,result){
 
 function renderAuditDashboard(){
  const area=$('outcome');area.replaceChildren();
+ $('verifyGuide').hidden=!!auditState;
  if(!auditState)return;
  const {data,scope,output,rows,hits,matchedCount,extraCount,movedCount}=auditState;
 
@@ -359,6 +360,7 @@ function flowReset(){
  copiedTextBatches.clear();openTextBatches.clear();
  $('agree').checked=false;
  $('outcome').replaceChildren();
+ $('verifyGuide').hidden=false;
 }
 function purgeCheckpoint(){
  try{

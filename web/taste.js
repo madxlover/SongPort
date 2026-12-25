@@ -424,6 +424,13 @@ if(typeof document!=='undefined')(()=>{
    hillA:'#78cebe',hillB:'#3ea4a2',water:'#2ca89b',pillBg:'#eef8f4',pillText:'#076150',
    vennA:'rgba(9,126,104,0.62)',vennB:'rgba(255,132,96,0.62)'
   },
+  vinyl:{
+   bgTop:'#fdf1e4',bgBot:'#f4d3b8',card:'#ffffff',cardBorder:'#ecd8c6',
+   text:'#2d1d16',sub:'#65483d',muted:'#8b6e61',accent:'#c85028',accentSoft:'#fce9df',
+   discA:'#2a1a15',discB:'#543429',sunTop:'#ffd487',sunBot:'#e86538',
+   hillA:'#e3a682',hillB:'#c67754',water:'#b9623d',pillBg:'#faf2ea',pillText:'#a23d1c',
+   vennA:'rgba(200,80,40,0.62)',vennB:'rgba(235,168,84,0.62)'
+  },
   mist:{
    bgTop:'#f8faf9',bgBot:'#eaf2ef',card:'#ffffff',cardBorder:'#dce6e2',
    text:'#182e32',sub:'#506765',muted:'#768b89',accent:'#0a7662',accentSoft:'#e8f4ef',
@@ -440,8 +447,9 @@ if(typeof document!=='undefined')(()=>{
   }
  };
 
- let tasteSub='single',curTheme='sunset',showTitle=false,showTopArtists=true;
+ let tasteSub='single',curTheme='sunset',posterRatio='portrait',showTitle=false,showTopArtists=true;
  let activeTagId=null,lastSingle=null,lastDual=null;
+ const themeOrder=['sunset','vinyl','mist','night'];
 
  function roundRect(ctx,x,y,w,h,r){
   ctx.beginPath();
@@ -678,11 +686,127 @@ if(typeof document!=='undefined')(()=>{
   drawFooter(ctx,th,font);
  }
 
+ function drawSquarePoster(canvas,mode,report){
+  if(!canvas||!report)return;
+  const W=1080,H=1080;canvas.width=W;canvas.height=H;
+  const ctx=canvas.getContext('2d'),th=themes[curTheme]||themes.sunset;
+  const font='"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+  const bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,th.bgTop);bg.addColorStop(1,th.bgBot);
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+
+  // Compact Brand Header
+  ctx.fillStyle=th.accent;roundRect(ctx,64,56,48,48,14);ctx.fill();
+  ctx.strokeStyle='#ffffff';ctx.lineWidth=4;ctx.lineCap='round';
+  [[76,82,76,76],[84,90,84,68],[90,94,90,64],[97,89,97,71],[103,83,103,77]].forEach(([x1,y1,x2,y2])=>{
+   ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  });
+  ctx.fillStyle=th.text;ctx.font='700 32px Arial,'+font;ctx.fillText('SongPort · 歌单港',126,92);
+
+  const portLabel=mode==='dual'?('⇄ '+report.relation.port):('⚓ '+report.harbor.port);
+  ctx.fillStyle=th.accentSoft;roundRect(ctx,700,56,316,48,24);ctx.fill();
+  ctx.fillStyle=th.pillText;ctx.font='700 24px '+font;ctx.fillText(portLabel,728,88);
+
+  // Square Main Card
+  ctx.fillStyle=th.card;ctx.strokeStyle=th.cardBorder;ctx.lineWidth=2;
+  roundRect(ctx,64,132,952,852,34);ctx.fill();ctx.stroke();
+
+  // Mini Harbor / Venn Graphic top-right inside card
+  if(mode==='dual'){
+   ctx.fillStyle=th.vennA;ctx.beginPath();ctx.arc(810,248,74,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle=th.vennB;ctx.beginPath();ctx.arc(902,248,74,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#fff';ctx.font='800 32px Arial,'+font;
+   const pct=Math.round(report.jaccard*100)+'%';
+   ctx.fillText(pct,856-ctx.measureText(pct).width/2,260);
+  }else{
+   ctx.fillStyle=th.discA;ctx.beginPath();ctx.arc(870,248,92,0,Math.PI*2);ctx.fill();
+   const sg=ctx.createLinearGradient(870,206,870,290);sg.addColorStop(0,th.sunTop);sg.addColorStop(1,th.sunBot);
+   ctx.fillStyle=sg;ctx.beginPath();ctx.arc(870,248,40,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle=th.discA;ctx.beginPath();ctx.arc(870,248,7,0,Math.PI*2);ctx.fill();
+  }
+
+  let y=224;
+  ctx.fillStyle=th.text;ctx.font='800 58px '+font;
+  ctx.fillText(mode==='dual'?report.relation.title:report.harbor.title,112,y);y+=50;
+  ctx.fillStyle=th.sub;ctx.font='500 26px '+font;
+  y+=wrapText(ctx,mode==='dual'?report.relation.tagline:report.harbor.tagline,112,y,610,38,2)*38+24;
+  if(showTitle){
+   ctx.fillStyle=th.muted;ctx.font='600 22px '+font;
+   const tLine=mode==='dual'?('A《'+report.nameA+'》 × B《'+report.nameB+'》'):('歌单：'+report.title);
+   wrapText(ctx,tLine,112,y,850,32,1);y+=38;
+  }
+
+  // 4-column compact metrics row
+  const stats=mode==='dual'
+   ?[['共同曲目',report.sharedCount+' 首'],['共同歌手',report.sharedArtistCount+' 位'],['仅 A 独有',report.onlyACount+' 首'],['仅 B 独有',report.onlyBCount+' 首']]
+   :[['样本曲目',report.trackCount+' 首'],['不同歌手',report.uniqueArtistCount+' 位'],['合作占比',Math.round(report.collabRatio*100)+'%'],['累计时长',report.totalText]];
+  const cw=204,ch=122,gp=16;
+  stats.forEach(([lbl,val],idx)=>{
+   const sx=112+idx*(cw+gp);
+   ctx.fillStyle=th.pillBg;roundRect(ctx,sx,y,cw,ch,18);ctx.fill();
+   ctx.fillStyle=th.muted;ctx.font='600 20px '+font;ctx.fillText(lbl,sx+18,y+40);
+   ctx.fillStyle=th.text;ctx.font='700 32px Arial,'+font;ctx.fillText(val,sx+18,y+92);
+  });
+  y+=ch+36;
+
+  // Artists / Shared Artists Pills
+  const artistPills=mode==='dual'
+   ?report.sharedArtists.slice(0,4).map(a=>a.name+' ('+a.countA+'+'+a.countB+')')
+   :report.topArtists.slice(0,4).map(a=>a.name+' · '+a.count+'首');
+  if(showTopArtists&&artistPills.length){
+   ctx.fillStyle=th.muted;ctx.font='700 22px '+font;
+   ctx.fillText(mode==='dual'?'共同收藏歌手':'最常收藏歌手',112,y);y+=28;
+   let px=112;ctx.font='600 23px '+font;
+   for(const text of artistPills){
+    const tw=Math.min(280,ctx.measureText(text).width+34);
+    if(px+tw>968)break;
+    ctx.fillStyle=th.accentSoft;roundRect(ctx,px,y,tw,44,22);ctx.fill();
+    ctx.fillStyle=th.pillText;ctx.fillText(text,px+17,y+30);px+=tw+12;
+   }
+   y+=66;
+  }
+
+  // Factual Reason Box
+  ctx.fillStyle=th.pillBg;roundRect(ctx,112,Math.min(y,808),856,126,18);ctx.fill();
+  ctx.fillStyle=th.sub;ctx.font='500 23px '+font;
+  const reasonText=(mode==='dual'?'对比依据：'+report.relation.reason:'统计依据：'+report.harbor.reason);
+  wrapText(ctx,reasonText,136,Math.min(y,808)+42,808,35,3);
+
+  // Footer
+  ctx.fillStyle=th.muted;ctx.font='500 21px '+font;
+  ctx.fillText('仅基于歌单元数据本地计算 · 不代表播放次数',64,1034);
+  ctx.fillStyle=th.accent;ctx.font='700 22px Arial,'+font;
+  const right='SongPort V0.9';
+  ctx.fillText(right,1016-ctx.measureText(right).width,1034);
+ }
+
  function redrawActivePoster(){
   const canvas=$('tasteCanvas');
-  if(tasteSub==='dual'&&lastDual)drawDualPoster(canvas,lastDual);
-  else if(lastSingle)drawSinglePoster(canvas,lastSingle);
+  if(!canvas)return;
+  canvas.classList.toggle('is-square',posterRatio==='square');
+  if(tasteSub==='dual'&&lastDual){
+   if(posterRatio==='square')drawSquarePoster(canvas,'dual',lastDual);
+   else drawDualPoster(canvas,lastDual);
+  }else if(lastSingle){
+   if(posterRatio==='square')drawSquarePoster(canvas,'single',lastSingle);
+   else drawSinglePoster(canvas,lastSingle);
+  }
  }
+
+ function setPosterTheme(id){
+  curTheme=themes[id]?id:'sunset';
+  document.querySelectorAll('#tasteThemes [data-theme]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.theme===curTheme)));
+  redrawActivePoster();
+ }
+ window.syncPosterThemeWithSite=siteId=>{
+  const map={harbor:'sunset',sunset:'vinyl',midnight:'night',editorial:'mist'};
+  if(map[siteId])setPosterTheme(map[siteId]);
+ };
+ window.openSingleTaste=idx=>{
+  tasteSub='single';
+  setView('taste');
+  if(library[idx])$('tasteSource').value=String(idx);
+  setTasteSub('single');
+ };
 
  function setTasteSub(next){
   tasteSub=next;
@@ -765,7 +889,7 @@ if(typeof document!=='undefined')(()=>{
    if(!report.versions.length)verBox.append(el('small','未检测到明显的 Live / Remix / 伴奏 / 重制等版本标注。'));
    else for(const v of report.versions)verBox.append(el('span',v.label+' · '+v.count+' 首','badge b-neutral'));
 
-   drawSinglePoster($('tasteCanvas'),report);
+   redrawActivePoster();
   }else{
    const selA=$('tasteDualA'),selB=$('tasteDualB');
    const pA=selA.value,pB=selB.value;
@@ -806,7 +930,7 @@ if(typeof document!=='undefined')(()=>{
     sTrk.append(row);
    });
 
-   drawDualPoster($('tasteCanvas'),report);
+   redrawActivePoster();
   }
  };
 
@@ -863,12 +987,19 @@ if(typeof document!=='undefined')(()=>{
  });
 
  for(const b of document.querySelectorAll('#tasteThemes [data-theme]')){
+  b.onclick=()=>setPosterTheme(b.dataset.theme);
+ }
+ for(const b of document.querySelectorAll('#tasteRatioSeg [data-ratio]')){
   b.onclick=()=>{
-   curTheme=b.dataset.theme;
-   document.querySelectorAll('#tasteThemes [data-theme]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.theme===curTheme)));
+   posterRatio=b.dataset.ratio;
+   document.querySelectorAll('#tasteRatioSeg [data-ratio]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.ratio===posterRatio)));
    redrawActivePoster();
   };
  }
+ $('btnCycleTheme')?.addEventListener('click',()=>{
+  const next=themeOrder[(themeOrder.indexOf(curTheme)+1)%themeOrder.length];
+  setPosterTheme(next);
+ });
  $('optShowTitle')?.addEventListener('change',e=>{showTitle=e.target.checked;redrawActivePoster()});
  $('optShowArtists')?.addEventListener('change',e=>{showTopArtists=e.target.checked;redrawActivePoster()});
  $('btnSavePoster')?.addEventListener('click',()=>{
@@ -928,4 +1059,6 @@ if(typeof document!=='undefined')(()=>{
   try{await navigator.clipboard.writeText(text);notify('已复制品味卡文字摘要')}
   catch{modal('复制品味卡摘要',text)}
  });
+ const initSite=document.documentElement.getAttribute('data-theme');
+ if(initSite)window.syncPosterThemeWithSite(initSite);
 })();
