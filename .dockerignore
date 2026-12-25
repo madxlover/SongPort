@@ -1,5 +1,6 @@
 *
 !requirements-base.txt
+!apple.py
 !soundiiz.py
 !catalog.py
 !server.py

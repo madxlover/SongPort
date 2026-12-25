@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 
 import playlist
 import catalog
+import apple
 import soundiiz
 from urllib.error import HTTPError
 from jobs import Jobs, ROOT
@@ -25,6 +26,7 @@ async def lifespan(app):
     app.state.jobs = jobs
     app.state.rates = {}
     app.state.imports = []
+    app.state.apple_searches = []
     app.state.excel = asyncio.Lock()
     app.state.lookup = asyncio.Semaphore(2)
     tasks = [asyncio.create_task(jobs.cleanup())]
@@ -78,7 +80,49 @@ async def guard(request: Request, call_next):
     response.headers.update({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
         'Referrer-Policy':'no-referrer','Content-Security-Policy':
         "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"})
+    if request.url.path=='/' and apple.configured(str(request.base_url).rstrip('/')):
+        response.headers['Content-Security-Policy'] += (
+            "; script-src 'self' https://js-cdn.music.apple.com; "
+            "connect-src 'self' https://*.apple.com; frame-src https://*.apple.com; "
+            "style-src 'self' 'unsafe-inline' https://*.apple.com; img-src 'self' data: https://*.mzstatic.com")
     return response
+
+
+@app.get('/apple/status')
+async def apple_status(request:Request):
+    return {'configured':apple.configured(str(request.base_url).rstrip('/'))}
+
+
+@app.post('/apple/token')
+async def developer_token(request:Request):
+    origin=request.headers.get('origin')
+    if not origin or not apple.configured(origin):
+        return error('未配置 Apple 开发者凭据。',503)
+    try:
+        return {'token':apple.mint(origin)}
+    except Exception:
+        return error('请检查 MusicKit 签名配置。',503)
+
+
+@app.post('/apple/preview')
+async def preview(request:Request):
+    try:
+        body=await request.json()
+        country,term=body['country'],body['term']
+        if country not in ('cn','us','hk','jp','gb') or not isinstance(term,str) or not 0<len(term.strip())<=200:
+            raise ValueError()
+    except (TypeError,KeyError,ValueError):
+        return error('请检查地区和歌名。',400)
+    now=time.monotonic()
+    recent=app.state.apple_searches
+    recent[:]=[t for t in recent if now-t<60]
+    if len(recent)>=18:
+        return error('公开检索频率有限，请稍后再试。',429)
+    recent.append(now)
+    try:
+        return {'items':await asyncio.to_thread(apple.itunes,term.strip(),country)}
+    except Exception:
+        return error('未能查询 iTunes，请稍后再试。',502)
 
 
 @app.get('/healthz')
@@ -86,7 +130,7 @@ async def health():
     ok = all(not t.done() for t in app.state.tasks)
     try: app.state.jobs.db.execute('SELECT 1').fetchone()
     except Exception: ok = False
-    return JSONResponse({'ok':ok,'version':'0.6','browser':app.state.jobs.browser},status_code=200 if ok else 503)
+    return JSONResponse({'ok':ok,'version':'0.7','browser':app.state.jobs.browser},status_code=200 if ok else 503)
 
 
 @app.post('/resolve')
@@ -190,7 +234,7 @@ async def workbook(request:Request):
 @app.get('/{file}')
 async def asset(file:str='index.html'):
     if file=='engine.js': return FileResponse(ROOT/'mini'/'engine.js',media_type='text/javascript')
-    if file not in ('index.html','app.js','files.js','bridge.js','handoff.js','style.css','flow.css','sea.svg'):
+    if file not in ('index.html','app.js','files.js','bridge.js','handoff.js','style.css','flow.css','sea.svg','design.css','apple.js'):
         return error('页面不存在。',404)
     return FileResponse(ROOT/'web'/file)
 

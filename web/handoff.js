@@ -117,6 +117,7 @@ function displayAudit(data,{matched,extra,hits,partial:batchOnly}){
 const resumeKey='songport:pending:1';
 let flow=null;
 function flowReset(){
+ if(window.appleReset)window.appleReset(null);
  flow=null;
  $('agree').checked=false;
  $('outcome').replaceChildren();
@@ -163,6 +164,9 @@ function handoffUI(){
   $('transferName').value=title;
  }
  $('fast').hidden=!online;
+ $('moreTools').open=!online;
+ $('applePanel').hidden=id!=='apple';
+ if(window.appleReset)window.appleReset(id);
  $('findLists').hidden=id!=='qq'||!src||src.platform==='file';
  const sourceLabel=src?platformName(src):'合并清单';
  const artistCount=new Set(rows.map(r=>r.artist)).size;
@@ -206,7 +210,8 @@ function paintFlow(){
  const title=$('transferName').value.trim();
  const batch=task.rows.slice(i*200,i*200+200);
  markStep(task.checked?3:opened||valid?2:1);
- $('guide').textContent='在新窗口连接目标账号并确认，本页保留。返回后可核对导入结果。';
+ $('moreTools').open=opened||!!task.checked||$('fast').hidden;
+ $('guide').textContent='将在新窗口打开 Soundiiz，授权后返回此页核验。';
  $('online').disabled=!!task.pending||!batch.length||!title||(!valid&&!$('agree').checked);
  $('online').textContent=task.pending?'准备中…':valid?'继续在 Soundiiz 确认 ↗':'发送 '+batch.length+' 首并继续 ↗';
  $('transferName').disabled=!!task.pending||task.links.some(Boolean)||task.opened.length>0;
