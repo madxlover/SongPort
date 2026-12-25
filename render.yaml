@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: songport-demo
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    autoDeployTrigger: "off"
+    envVars:
+      - key: BROWSER_ENABLED
+        value: "0"
+      - key: RESULT_TTL
+        value: "120"

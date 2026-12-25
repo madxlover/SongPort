@@ -4,50 +4,12 @@ import html
 import json
 import re
 from pathlib import Path
-from urllib.parse import urlsplit, parse_qs
 from urllib.request import Request, urlopen
 import netease
 import extra
 
 
-def numeric(query, key):
-    ids = parse_qs(query).get(key, [])
-    if len(ids) != 1 or not re.fullmatch('[0-9]{1,20}', ids[0]):
-        raise ValueError('Invalid playlist id')
-    return ids[0]
-
-
-def source(link):
-    u = urlsplit(link)
-    if u.scheme != 'https':
-        raise ValueError('HTTPS playlist URL required')
-    if u.netloc in ('music.163.com', 'y.music.163.com'):
-        return 'netease', netease.playlist_id(link)
-    if u.netloc == 'h5app.kuwo.cn' and u.path == '/m/bodian/collection.html':
-        return 'bodian', numeric(u.query, 'playlistId')
-    if u.netloc == 'www.kugou.com':
-        match = re.fullmatch(r'/yy/special/single/([0-9]{1,20})[.]html', u.path)
-        if match:
-            return 'kugou', match[1]
-    if u.netloc == 'music.migu.cn' and u.path == '/v5/' and u.fragment:
-        route = urlsplit(u.fragment)
-        if route.path == '/playlist':
-            return 'migu', numeric(route.query, 'playlistId')
-    if u.netloc == 'music.douyin.com' and u.path == '/qishui/share/playlist':
-        return 'qishui', numeric(u.query, 'playlist_id')
-    if u.netloc == 'y.qq.com':
-        m = re.fullmatch(r'/n/ryqq(?:_v2)?/playlist/([0-9]{1,20})/?', u.path)
-        if m:
-            return 'qq', m[1]
-    if u.netloc == 'www.kuwo.cn':
-        m = re.fullmatch(r'/playlist_detail/([0-9]{1,20})/?', u.path)
-        if m:
-            return 'kuwo', m[1]
-        if u.path == '/newh5/playlist/content':
-            ids = parse_qs(u.query).get('pid', [])
-            if len(ids)==1 and re.fullmatch('[0-9]{1,20}',ids[0]):
-                return 'kuwo', ids[0]
-    raise ValueError('Unsupported playlist URL')
+from sharelinks import parse as source
 
 
 def qq(pid, payload):

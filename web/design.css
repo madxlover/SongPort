@@ -85,3 +85,6 @@ footer{margin:26px 0 15px;padding-top:14px}
 #worknav #clear{color:#667c78}
 #worknav{gap:8px}#organize{margin-left:auto}
 @media(max-width:400px){#worknav button{font-size:12px;padding:6px 2px}}
+#hero #pick{margin-left:auto}
+#hero #paste{font-size:13px;background:#ecf6f1;color:#006b53;padding:5px 11px}
+#detected:not(:empty){font-size:12px;color:#06785f;overflow-wrap:anywhere;margin:-6px 0 10px}

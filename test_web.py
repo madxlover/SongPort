@@ -51,6 +51,15 @@ class WebTest(unittest.TestCase):
             self.assertEqual(self.c.post('/handoff',json=data,headers=headers).status_code,429)
             self.assertEqual(create.call_count,10)
 
+    def test_render_origin(self):
+        with patch.dict(os.environ,PUBLIC_ORIGIN='',RENDER_EXTERNAL_URL='https://test.onrender.com'):
+            r=self.post(headers={'origin':'https://test.onrender.com'})
+            self.assertEqual(r.status_code,202)
+
+    def test_mobile_canonical_dedup(self):
+        r=self.post('https://y.music.163.com/m/playlist?id=123&userid=excluded')
+        self.assertEqual(r.json(),self.post().json())
+
     def test_limit(self):
         with patch('server.time.time',return_value=3000):
             for _ in range(12):

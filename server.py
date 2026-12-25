@@ -11,6 +11,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 
 import playlist
+import sharelinks
 import catalog
 import apple
 import soundiiz
@@ -28,6 +29,7 @@ async def lifespan(app):
     app.state.imports = []
     app.state.apple_searches = []
     app.state.excel = asyncio.Lock()
+    app.state.short_slots=asyncio.Semaphore(3)
     app.state.lookup = asyncio.Semaphore(2)
     tasks = [asyncio.create_task(jobs.cleanup())]
     for lane in ([0,0,1] if jobs.browser else [0,0]):
@@ -65,7 +67,7 @@ def allowed(request):
 async def guard(request: Request, call_next):
     if request.method=='POST':
         origin = request.headers.get('origin')
-        expected = os.getenv('PUBLIC_ORIGIN') or f"{request.url.scheme}://{request.headers.get('host','')}"
+        expected = os.getenv('PUBLIC_ORIGIN') or os.getenv('RENDER_EXTERNAL_URL','').rstrip('/') or f"{request.url.scheme}://{request.headers.get('host','')}"
         if origin and origin != expected:
             return error('来源不匹配，请从本站重新打开。',403)
         if request.headers.get('content-type','').split(';')[0].lower()!='application/json':
@@ -130,7 +132,7 @@ async def health():
     ok = all(not t.done() for t in app.state.tasks)
     try: app.state.jobs.db.execute('SELECT 1').fetchone()
     except Exception: ok = False
-    return JSONResponse({'ok':ok,'version':'0.7','browser':app.state.jobs.browser},status_code=200 if ok else 503)
+    return JSONResponse({'ok':ok,'version':'0.8','browser':app.state.jobs.browser},status_code=200 if ok else 503)
 
 
 @app.post('/resolve')
@@ -139,23 +141,19 @@ async def enqueue(request: Request):
         link = (await request.json())['url']
         if not isinstance(link,str) or len(link)>4096 or any(ord(c)<32 for c in link):
             raise ValueError()
-        source,pid = playlist.source(link)
-        u = urlsplit(link)
-        if source=='netease':
-            link='https://music.163.com/playlist?id='+pid
-        elif source=='migu':
-            link='https://music.migu.cn/v5/#/playlist?playlistId='+pid
-        else:
-            key={'bodian':'playlistId','qishui':'playlist_id','kuwo':'pid'}.get(source)
-            link='https://'+u.netloc+u.path+('?' + key + '=' + pid if key else '')
+        async with app.state.short_slots:
+            source,pid = await asyncio.to_thread(playlist.source,link)
+        link=sharelinks.canonical(source,pid)
         token = app.state.jobs.submit(source,pid,link)
         return JSONResponse({'job':token},status_code=202)
+    except sharelinks.ShareError as exc:
+        return error(str(exc),400)
     except NotImplementedError:
         return error('此部署未启用浏览器解析，请使用本地完整版。',503)
     except OverflowError:
         return error('队列已满，请稍后重试。',429)
     except (TypeError,KeyError,ValueError):
-        return error('请粘贴受支持的公开歌单完整网址，短链请先在浏览器打开。',400)
+        return error('请粘贴受支持的公开歌单链接。',400)
 
 
 @app.get('/jobs/{token}')
@@ -234,7 +232,7 @@ async def workbook(request:Request):
 @app.get('/{file}')
 async def asset(file:str='index.html'):
     if file=='engine.js': return FileResponse(ROOT/'mini'/'engine.js',media_type='text/javascript')
-    if file not in ('index.html','app.js','files.js','bridge.js','handoff.js','style.css','flow.css','sea.svg','design.css','apple.js'):
+    if file not in ('index.html','app.js','files.js','bridge.js','handoff.js','style.css','flow.css','sea.svg','design.css','apple.js','shares.js'):
         return error('页面不存在。',404)
     return FileResponse(ROOT/'web'/file)
 

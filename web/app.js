@@ -12,7 +12,7 @@ const limit=50,storage='songport-v1';
 function notify(s){clearTimeout(timer);$('toast').textContent=s;$('toast').hidden=false;timer=setTimeout(()=>$('toast').hidden=true,3000)}
 function modal(title,text=''){$('modalTitle').textContent=title;$('content').textContent=text;dialog.showModal()}
 $('close').onclick=()=>dialog.close();
-$('help').onclick=()=>modal('使用指南','文件格式：UTF-8 TXT 每行「歌名 - 歌手」，CSV 或 XLSX 首行含「歌名」「歌手」，JSON 为 SongPort 曲目清单。最多 12 份、共 25000 首。文件在浏览器解析，导出 Excel 时将所选行提交本服务。迁移时可在当前标签页暂存进度；其余工作请先导出。\n\n1. 复制公开歌单的完整网页地址，粘贴后点击解析。短链接请先在浏览器打开，复制跳转后的地址。\n\n2. 网易云、QQ、咪咕和波点按来源数量核对。酷我、酷狗和汽水仅提供预览，可能不完整。酷狗请使用电脑端精选辑地址。无需提供登录信息。\n\n3. 按歌名、歌手或专辑搜索。多歌手排序、大小写和全半角会归一化。按需选择匹配规则，切换规则或增减歌单会重置复核。导出包含所有符合筛选的结果，不限当前页。\n\n解析时服务会短期保存任务和结果，默认成功后缓存 5 分钟。历史记录仅在本浏览器保存最近 10 个歌单的标题和入口。封面为示意插画。Apple Music 官方直连需另行配置和确认。');
+$('help').onclick=()=>modal('使用指南','文件格式：UTF-8 TXT 每行「歌名 - 歌手」，CSV 或 XLSX 首行含「歌名」「歌手」，JSON 为 SongPort 曲目清单。最多 12 份、共 25000 首。文件在浏览器解析，导出 Excel 时将所选行提交本服务。迁移时可在当前标签页暂存进度；其余工作请先导出。\n\n1. 在音乐 App 打开公开歌单 → 分享 → 复制链接；整段文字可直接粘贴。短链失效时请在浏览器打开后复制完整网址。\n\n2. 网易云、QQ、咪咕和波点按来源数量核对。酷我、酷狗和汽水仅提供预览，可能不完整。酷狗请使用电脑端精选辑地址。无需提供登录信息。\n\n3. 按歌名、歌手或专辑搜索。多歌手排序、大小写和全半角会归一化。按需选择匹配规则，切换规则或增减歌单会重置复核。导出包含所有符合筛选的结果，不限当前页。\n\n解析时服务会短期保存任务和结果，默认成功后缓存 5 分钟。历史记录仅在本浏览器保存最近 10 个歌单的标题和入口。封面为示意插画。Apple Music 官方直连需另行配置和确认。');
 fetch('/healthz').then(r=>r.json()).then(h=>{
  if(!h.browser){
   for(const id of ['kugou','bodian'])document.getElementById('src-'+id)?.remove();
@@ -32,8 +32,8 @@ $('hist').onclick=()=>{
  if(rows.length)$('content').append(btn('清空本机记录',()=>{localStorage.removeItem(storage);dialog.close()}))
 };
 function clean(url,d){
- const p=new URL(url),id=d.id;
- return {netease:'https://music.163.com/playlist?id='+id,qq:'https://y.qq.com/n/ryqq/playlist/'+id,migu:'https://music.migu.cn/v5/#/playlist?playlistId='+id,bodian:'https://h5app.kuwo.cn/m/bodian/collection.html?playlistId='+id,qishui:'https://music.douyin.com/qishui/share/playlist?playlist_id='+id,kuwo:'https://www.kuwo.cn/playlist_detail/'+id}[d.platform]||p.origin+p.pathname
+ const id=d.id;
+ return {netease:'https://music.163.com/playlist?id='+id,qq:'https://y.qq.com/n/ryqq/playlist/'+id,migu:'https://music.migu.cn/v5/#/playlist?playlistId='+id,bodian:'https://h5app.kuwo.cn/m/bodian/collection.html?playlistId='+id,qishui:'https://music.douyin.com/qishui/share/playlist?playlist_id='+id,kuwo:'https://www.kuwo.cn/playlist_detail/'+id}[d.platform]||'https://www.kugou.com/yy/special/single/'+id+'.html'
 }
 
 async function post(path,data){
@@ -56,7 +56,7 @@ async function run(items,read){
  if(library[0]?.platform==='demo'){library=[];resetView()}
  busy=true;
  const failures=[],before=library.length;
- for(const id of ['submit','pick','try','clear','link','hist'])$(id).disabled=true;
+ for(const id of ['submit','pick','paste','try','clear','link','hist'])$(id).disabled=true;
  $('submit').textContent='导入中…';
  for(const [i,item] of items.entries()){
   $('message').textContent='正在导入 '+(i+1)+' / '+items.length;
@@ -65,11 +65,11 @@ async function run(items,read){
   $('progress').hidden=true;
  }
  busy=false;
- for(const id of ['submit','pick','try','clear','link','hist'])$(id).disabled=false;
+ for(const id of ['submit','pick','paste','try','clear','link','hist'])$(id).disabled=false;
  $('submit').textContent='下一步　→';
  $('message').textContent=failures.join('；');
  if(library.length>before){
-  if(!failures.length&&read===fetchList)$('link').value='';
+  if(!failures.length&&read===fetchList){$('link').value='';showDetected()}
   resetView();
   const quick=$('quickTarget').value;
   if(quick!=='library'&&library[0].platform!=='demo'){
@@ -82,8 +82,8 @@ async function run(items,read){
  }
 }
 function load(raw){
- const urls=raw.match(/https:\/\/[^\s\u3000，。；、）】」<>"，]+/gi)||[];
- if(!urls.length||urls.length>12){$('message').textContent='请粘贴 1–12 个公开歌单完整链接。';return}
+ const urls=ShareText.extract(raw);
+ if(!urls.length||urls.length>12){$('message').textContent='请粘贴 1–12 个公开歌单链接。';return}
  return run(urls,fetchList)
 }
 async function fetchList(url,stage){

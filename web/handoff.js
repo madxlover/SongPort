@@ -43,7 +43,7 @@ $('findLists').onclick=()=>{
 $('verify').onclick=()=>{
  const target=$('target').value,expected=plan.map(x=>x.target||x.source);
  modal('核对目标歌单','请使用导入后新建的目标歌单公开完整链接，或选择从目标端导出的文件。按全部来源行核对，含主动跳过项。结果只说明清单相似度。');
- const input=el('input');input.placeholder='目标歌单完整链接';input.className='dest';
+ const input=el('input');input.placeholder='粘贴目标歌单分享文字或链接';input.className='dest';
  const file=el('input');file.type='file';file.accept='.txt,.csv,.json,.xlsx';file.className='dest';
  const scope=el('select');
  scope.add(new Option('全部来源 · '+expected.length+' 首','all'));
@@ -57,7 +57,7 @@ $('verify').onclick=()=>{
  const go=btn('开始核对',async()=>{
   go.disabled=true;msg.textContent='正在核对…';
   try{
-   const url=input.value.trim();
+   const url=ShareText.extract(input.value)[0]||input.value.trim();
    if(!!file.files.length===!!url)throw Error('请选择一种输入方式');
    let data;
    if(url){

@@ -1,5 +1,6 @@
 *
 !requirements-base.txt
+!sharelinks.py
 !apple.py
 !soundiiz.py
 !catalog.py
