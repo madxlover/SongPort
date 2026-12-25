@@ -442,4 +442,10 @@
 .taste-privacy label { display: flex; align-items: center; gap: 7px; cursor: pointer; }
 .taste-privacy input { accent-color: var(--brand-500); width: 15px; height: 15px; }
 .taste-actions { display: flex; flex-direction: column; gap: 8px; }
+.taste-actions-sub { display: flex; gap: 8px; flex-wrap: wrap; }
+.taste-actions-sub button { flex: 1; }
+.poster-modal-img {
+  display: block; width: 100%; max-width: 340px; margin: 12px auto 0;
+  border-radius: 14px; box-shadow: var(--shadow-md);
+}
 .taste-disclaimer { display: block; text-align: center; margin-top: 10px; }

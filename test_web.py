@@ -28,7 +28,10 @@ class WebTest(unittest.TestCase):
         self.assertEqual(self.post('https://other.example/').status_code,400)
         self.assertEqual(self.post('x'*9000).status_code,413)
         self.assertEqual(self.c.get('/jobs/invalid').status_code,404)
-        self.assertEqual(self.c.get('/healthz').json()['browser'],False)
+        health=self.c.get('/healthz').json()
+        self.assertEqual(health['browser'],False)
+        self.assertEqual(health['version'],'0.9')
+        self.assertEqual(self.c.get('/taste.js').status_code,200)
         self.assertEqual(self.post('https://www.kugou.com/yy/special/single/123.html').status_code,503)
 
     def test_catalog(self):

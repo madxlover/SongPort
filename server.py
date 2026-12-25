@@ -81,12 +81,12 @@ async def guard(request: Request, call_next):
     response = await call_next(request)
     response.headers.update({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
         'Referrer-Policy':'no-referrer','Content-Security-Policy':
-        "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"})
+        "default-src 'self'; img-src 'self' blob: data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"})
     if request.url.path=='/' and apple.configured(str(request.base_url).rstrip('/')):
         response.headers['Content-Security-Policy'] += (
             "; script-src 'self' https://js-cdn.music.apple.com; "
             "connect-src 'self' https://*.apple.com; frame-src https://*.apple.com; "
-            "style-src 'self' 'unsafe-inline' https://*.apple.com; img-src 'self' data: https://*.mzstatic.com")
+            "style-src 'self' 'unsafe-inline' https://*.apple.com; img-src 'self' blob: data: https://*.mzstatic.com")
     return response
 
 
@@ -132,7 +132,7 @@ async def health():
     ok = all(not t.done() for t in app.state.tasks)
     try: app.state.jobs.db.execute('SELECT 1').fetchone()
     except Exception: ok = False
-    return JSONResponse({'ok':ok,'version':'0.8','browser':app.state.jobs.browser},status_code=200 if ok else 503)
+    return JSONResponse({'ok':ok,'version':'0.9','browser':app.state.jobs.browser},status_code=200 if ok else 503)
 
 
 @app.post('/resolve')

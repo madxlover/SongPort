@@ -880,8 +880,44 @@ if(typeof document!=='undefined')(()=>{
    if(!blob){notify('海报生成失败，请重试');return}
    const a=el('a');a.href=URL.createObjectURL(blob);a.download='SongPort-'+suffix+'.png';
    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
-   notify('已保存高清竖版海报 PNG（1080×1920）');
+   notify('已保存高清竖版海报 PNG（手机端如未弹出下载，可点「大图 / 长按保存」）');
   },'image/png');
+ });
+ $('btnPreviewPoster')?.addEventListener('click',()=>{
+  const canvas=$('tasteCanvas');
+  const active=tasteSub==='dual'?lastDual:lastSingle;
+  if(!canvas||!active)return;
+  canvas.toBlob(blob=>{
+   if(!blob){notify('海报生成失败，请重试');return}
+   const url=URL.createObjectURL(blob);
+   modal('长按图片保存海报','在 iOS Safari 或微信内置浏览器中，长按下方图片即可保存到系统相册。');
+   const img=document.createElement('img');
+   img.src=url;img.alt='SongPort 海港品味卡高清海报';img.className='poster-modal-img';
+   $('content').append(img);
+   dialog.addEventListener('close',()=>URL.revokeObjectURL(url),{once:true});
+  },'image/png');
+ });
+ if(navigator.share&&navigator.canShare){
+  try{
+   const probe=new File([new Uint8Array([1])],'probe.png',{type:'image/png'});
+   if(navigator.canShare({files:[probe]}))$('btnSharePoster').hidden=false;
+  }catch{}
+ }
+ $('btnSharePoster')?.addEventListener('click',async()=>{
+  const canvas=$('tasteCanvas');
+  const active=tasteSub==='dual'?lastDual:lastSingle;
+  if(!canvas||!active)return;
+  const suffix=tasteSub==='dual'?('双港交集卡-'+active.relation.port):('海港品味卡-'+active.harbor.port);
+  canvas.toBlob(async blob=>{
+   if(!blob)return;
+   try{
+    const file=new File([blob],'SongPort-'+suffix+'.png',{type:'image/png'});
+    await navigator.share({files:[file],title:'SongPort · '+suffix});
+   }catch(e){if(e?.name!=='AbortError')notify('当前浏览器不支持直接分享图片，可使用「大图 / 长按保存」')}
+  },'image/png');
+ });
+ $('demoToDualTaste')?.addEventListener('click',()=>{
+  if(library.length>=2)window.openDualTaste(0,1);
  });
  $('btnCopyTaste')?.addEventListener('click',async()=>{
   const opts={showTitle,showTopArtists};

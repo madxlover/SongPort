@@ -108,7 +108,10 @@
   <section id="results" hidden>
     <div class="demo-banner" id="demoBanner" hidden>
       <span>✦ 当前使用离线体验数据，随时点击「＋ 添加歌单」导入真实歌单即可自动替换。</span>
-      <button type="button" class="btn-soft btn-xs" id="dismissDemo">知道了</button>
+      <div class="batch-actions">
+        <button type="button" class="btn-soft btn-xs" id="demoToDualTaste">⚓ 预览双港交集海报 →</button>
+        <button type="button" class="btn-ghost btn-xs" id="dismissDemo">知道了</button>
+      </div>
     </div>
 
     <div class="sources-strip" aria-label="工作台歌单栏">
@@ -483,7 +486,11 @@
             </div>
             <div class="taste-actions">
               <button type="button" class="btn primary" id="btnSavePoster">↓ 保存高清竖版海报 PNG</button>
-              <button type="button" class="btn btn-secondary" id="btnCopyTaste">📋 复制文本摘要</button>
+              <div class="taste-actions-sub">
+                <button type="button" class="btn btn-soft btn-sm" id="btnPreviewPoster">📱 大图 / 长按保存</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btnSharePoster" hidden>📤 系统分享</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btnCopyTaste">📋 复制摘要</button>
+              </div>
             </div>
             <small class="taste-disclaimer">全程在浏览器本地统计与绘制，不上传歌单或标签。</small>
           </div>
@@ -493,7 +500,7 @@
   </section>
 
   <footer>
-    <span>SongPort · V0.8 (UX Redesign)</span>
+    <span>SongPort · V0.9</span>
     <span>只整理歌单信息，不下载音乐，不接触音乐账号密码</span>
   </footer>
 </main>
