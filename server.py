@@ -1,6 +1,7 @@
 import argparse
 import asyncio
 import os
+import secrets
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -50,14 +51,24 @@ def error(message,status):
     return JSONResponse({'error':message},status_code=status)
 
 
+ALLOWED_EVENTS = frozenset({
+    'poster_solo','poster_duet','poster_save','poster_share',
+    'invite_duet','invite_open','qq_inline_pick'
+})
+
+
 def allowed(request):
     now = int(time.time()/60)
     rates = request.app.state.rates
     if rates.get('window') != now:
         rates.clear()
         rates['window'] = now
-    read = request.method=='GET'
     ip = request.client.host if request.client else 'unknown'
+    if request.url.path == '/event':
+        key = (ip, 'event')
+        rates[key] = rates.get(key, 0) + 1
+        return rates[key] <= 30
+    read = request.method=='GET'
     key = (ip,read)
     rates[key] = rates.get(key,0)+1
     return rates[key] <= (240 if read else 12)
@@ -73,7 +84,8 @@ async def guard(request: Request, call_next):
         if request.headers.get('content-type','').split(';')[0].lower()!='application/json':
             return error('只接受 JSON 请求。',415)
         size = request.headers.get('content-length','')
-        if len(size)>9 or not size.isdigit() or not 0<int(size)<=({'/excel':12000000,'/handoff':512000}.get(request.url.path,8192)):
+        max_len = {'/excel':12000000,'/handoff':512000,'/event':256}.get(request.url.path,8192)
+        if len(size)>9 or not size.isdigit() or not 0<int(size)<=max_len:
             return error('请求过大或缺少长度。',413)
     if request.method=='POST' or request.url.path.startswith('/jobs/'):
         if not allowed(request):
@@ -132,7 +144,7 @@ async def health():
     ok = all(not t.done() for t in app.state.tasks)
     try: app.state.jobs.db.execute('SELECT 1').fetchone()
     except Exception: ok = False
-    return JSONResponse({'ok':ok,'version':'0.9','browser':app.state.jobs.browser},status_code=200 if ok else 503)
+    return JSONResponse({'ok':ok,'version':'1.0','browser':app.state.jobs.browser},status_code=200 if ok else 503)
 
 
 @app.post('/resolve')
@@ -181,7 +193,9 @@ async def lookup(request: Request):
     async with app.state.lookup:
         try:
             if data.get('kind')=='playlist' and platform=='qq':
-                return {'lists':await asyncio.to_thread(catalog.qq_lists,title.strip())}
+                lists = await asyncio.to_thread(catalog.qq_lists,title.strip())
+                app.state.jobs.bump('qq_search')
+                return {'lists':lists}
             songs = await asyncio.to_thread(catalog.search, platform, title.strip())
             return {'songs':songs}
         except Exception:
@@ -223,9 +237,32 @@ async def workbook(request:Request):
                 not isinstance(r,list) or len(r) not in (6,7) or any(type(x) not in (str,int) or len(str(x))>32767 for x in r) for r in rows):
                 raise ValueError()
             data = await asyncio.to_thread(excel,rows)
+            app.state.jobs.bump('excel_export')
             return Response(data,media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
         except Exception:
             return error('表格格式有误或数据过大。',422)
+
+
+@app.post('/event')
+async def event(request:Request):
+    try:
+        body = await request.json()
+        name = body.get('name') if isinstance(body,dict) else None
+        if name not in ALLOWED_EVENTS:
+            raise ValueError()
+    except (ValueError,TypeError,KeyError):
+        return error('未知事件。',400)
+    app.state.jobs.bump(name)
+    return Response(status_code=204)
+
+
+@app.get('/stats')
+async def stats(request:Request):
+    expected = os.getenv('STATS_TOKEN','')
+    provided = request.headers.get('x-stats-token','')
+    if not expected or not secrets.compare_digest(provided, expected):
+        return error('页面不存在。',404)
+    return app.state.jobs.summary(14)
 
 
 @app.get('/')

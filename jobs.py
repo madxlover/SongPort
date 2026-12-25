@@ -57,12 +57,35 @@ class Jobs:
               token TEXT PRIMARY KEY, source TEXT, pid TEXT, lane INTEGER, link TEXT,
               created REAL, state TEXT, done INTEGER DEFAULT 0, total INTEGER DEFAULT 0,
               result BLOB, expires REAL);
+            CREATE TABLE IF NOT EXISTS metrics(
+              day TEXT NOT NULL, event TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0,
+              PRIMARY KEY(day, event));
             UPDATE jobs SET state='queued',done=0,total=0 WHERE state='running';
         """)
         self.clean()
 
     def clean(self):
         self.db.execute('DELETE FROM jobs WHERE expires<=?',(time.time(),))
+
+    def bump(self, event):
+        day = time.strftime('%Y-%m-%d')
+        self.db.execute("""INSERT INTO metrics(day,event,count) VALUES(?,?,1)
+            ON CONFLICT(day,event) DO UPDATE SET count=count+1""", (day, event))
+
+    def summary(self, days=14):
+        days = max(1, min(90, int(days)))
+        cutoff = time.strftime('%Y-%m-%d', time.localtime(time.time() - (days - 1) * 86400))
+        rows = self.db.execute(
+            'SELECT day,event,count FROM metrics WHERE day>=? ORDER BY day DESC, event ASC',
+            (cutoff,)).fetchall()
+        totals = {}
+        daily = {}
+        for row in rows:
+            d, ev, cnt = row['day'], row['event'], row['count']
+            totals[ev] = totals.get(ev, 0) + cnt
+            daily.setdefault(d, {})[ev] = cnt
+        return {'days': days, 'totals': totals,
+                'daily': [{'day': d, 'events': evs} for d, evs in daily.items()]}
 
     def submit(self, source, pid, link):
         self.clean()
@@ -110,10 +133,12 @@ class Jobs:
                             WHERE token=?""",(result,time.time()+self.ttl,token))
             self.db.execute("""DELETE FROM jobs WHERE token IN (SELECT token FROM jobs
                 WHERE state='ready' ORDER BY expires DESC LIMIT -1 OFFSET 30)""")
+            self.bump('resolve_ok:' + job['source'])
             log.info('completed source=%s seconds=%.2f',job['source'],time.monotonic()-start)
         except Exception as exc:
             self.db.execute("UPDATE jobs SET state='failed',link=NULL,expires=? WHERE token=?",
                             (time.time()+60,token))
+            self.bump('resolve_fail:' + job['source'])
             log.warning('failed source=%s reason=%s',job['source'],type(exc).__name__)
         return True
 

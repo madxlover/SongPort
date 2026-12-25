@@ -12,6 +12,8 @@ const limit=50,storage='songport-v1';
 function notify(s){clearTimeout(timer);$('toast').textContent=s;$('toast').hidden=false;timer=setTimeout(()=>$('toast').hidden=true,3000)}
 function modal(title,text=''){$('modalTitle').textContent=title;$('content').textContent=text;dialog.showModal()}
 $('close').onclick=()=>dialog.close();
+window.track=name=>{try{fetch('/event',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})}).catch(()=>{})}catch{}};
+$('privacyBtn').onclick=()=>modal('隐私与免责说明','1. 仅处理公开歌单元数据（歌名、歌手、专辑、时长），不下载或播放音频，不索取音乐平台账号、密码或 Cookie。\n\n2. 音乐品味分析、双人契合度计算与海报 PNG 渲染均在你的浏览器本地完成。生成海报默认隐藏歌单名、链接与歌曲名。\n\n3. 服务端仅将解析任务及成功结果短期缓存在 SQLite 中（默认 5 分钟过期清理）；匿名统计仅记录平台成功/失败次数、海报与邀请按钮点击总数，不保存任何歌单内容或个人身份信息。\n\n4. SongPort 为开源个人项目（MIT 许可，github.com/madxlover/SongPort），不隶属于任何音乐平台，请遵守各平台使用条款。');
 $('help').onclick=()=>modal('使用指南','文件格式：UTF-8 TXT 每行「歌名 - 歌手」，CSV 或 XLSX 首行含「歌名」「歌手」，JSON 为 SongPort 曲目清单。最多 12 份、共 25000 首。文件在浏览器解析，导出 Excel 时将所选行提交本服务。迁移时可在当前标签页暂存进度；其余工作请先导出。\n\n1. 在音乐 App 打开公开歌单 → 分享 → 复制链接；整段文字可直接粘贴。短链失效时请在浏览器打开后复制完整网址。\n\n2. 网易云、QQ、咪咕和波点按来源数量核对。酷我、酷狗和汽水仅提供预览，可能不完整。酷狗请使用电脑端精选辑地址。无需提供登录信息。\n\n3. 按歌名、歌手或专辑搜索。多歌手排序、大小写和全半角会归一化。按需选择匹配规则，切换规则或增减歌单会重置复核。导出包含所有符合筛选的结果，不限当前页。\n\n解析时服务会短期保存任务和结果，默认成功后缓存 5 分钟。历史记录仅在本浏览器保存最近 10 个歌单的标题和入口。封面为示意插画。Apple Music 官方直连需另行配置和确认。');
 fetch('/healthz').then(r=>r.json()).then(h=>{
  if(!h.browser){
@@ -68,10 +70,18 @@ async function run(items,read){
  for(const id of ['submit','pick','paste','try','clear','link','hist'])$(id).disabled=false;
  $('submit').textContent='下一步　→';
  $('message').textContent=failures.join('；');
+ if(failures.some(m=>m.includes('下载页')))$('message').append(' ',btn('按歌单名或 ID 查找 →',()=>linkGuide('qq')));
  if(library.length>before){
   if(!failures.length&&read===fetchList){$('link').value='';showDetected()}
   resetView();
   const quick=$('quickTarget').value;
+  if(quick==='duet'&&!failures.length){
+   if(library.length>=2){
+    clearInviteState();
+    document.body.classList.remove('adding');window.showTaste(true);return
+   }
+   document.body.classList.add('adding');$('message').textContent='第一份已就绪，再粘贴一份歌单，或切到「搜 QQ 歌单」导入第二份。';$('link').focus();return
+  }
   if(!before&&quick==='taste'&&!failures.length){document.body.classList.remove('adding');window.showTaste();return}
   if(quick!=='library'&&quick!=='taste'&&library[0].platform!=='demo'){
    if(quick!=='auto')$('target').value=quick;
@@ -493,10 +503,10 @@ const Guides=(()=>{
   ];
   if(qq){
    items.splice(0,items.length,
-    ['分享面板里选「微信好友」','打开整份歌单，点分享或右上角「··· → 分享」。没有复制链接时，选微信好友。能直接复制时可跳到最后一步。','wx'],
+    ['分享面板里选「微信好友」','打开整份歌单，点分享或右上角「··· → 分享」。若在浏览器打开会跳到下载页，建议优先直接复制分享文字，或发给文件传输助手再复制；也可直接在下方用歌单名/ID 查找。','wx'],
     ['只发给自己的文件传输助手','在微信选择联系人时搜索「文件传输助手」，选中并确认发送。不要发给其他人。','self'],
-    ['点开收到的歌单卡片','在微信打开文件传输助手，点歌单卡片进入详情页。不要长按复制聊天文字。','card'],
-    ['点微信网页右上角「···」','确认打开的是歌单网页。若进入小程序且没有网址，试试下方按歌单名或编号查找。','webMenu'],
+    ['点开收到的歌单卡片','在微信打开文件传输助手，点歌单卡片进入详情页。不要长按复制聊天文字。若自动跳去下载 App，带 scheme= 的网址也可直接粘贴到 SongPort。','card'],
+    ['点微信网页右上角「···」','确认打开的是歌单网页。若跳到下载页且丢失了编号，或进入小程序没有网址，请直接使用下方「用歌单名或 ID 查找」。','webMenu'],
     ['在微信菜单里复制链接','在下方工具栏横向滑动找「复制链接」。若有「在浏览器打开」，也可从浏览器地址栏复制。','copy']);
   }else items.push(['点「复制链接」','分享面板里找链条图标。没有看到就横向滑动，或展开「更多」。','copy']);
   items.push(
@@ -547,7 +557,7 @@ const Guides=(()=>{
   faq.open=false;
  }
  function choose(k){
-  source=k;step=0;lookup.hidden=k!=='qq';lookup.open=false;
+  source=k;step=0;lookup.hidden=k!=='qq';lookup.open=k==='qq';
   [...platforms.querySelectorAll('button')].forEach((b,i)=>b.setAttribute('aria-pressed',String(ids[i]===k)));
   other.value=ids.indexOf(k)>1?k:'';
   paint()
@@ -584,3 +594,97 @@ for(const id of Object.keys(guideLabels)){
 $('platforms').querySelector('small').textContent='点平台看教程';
 
 $('qqHelp').onclick=()=>linkGuide('qq');
+let activeInvite=null;
+function clearInviteState(){
+ activeInvite=null;
+ if($('inviteBanner'))$('inviteBanner').hidden=true;
+ if(new URLSearchParams(location.search).has('duet')){
+  try{history.replaceState({},'',location.pathname+location.hash)}catch{}
+ }
+}
+function setInputMode(mode){
+ const qq=mode==='qq';
+ $('modeLink').setAttribute('aria-pressed',String(!qq));
+ $('modeQQ').setAttribute('aria-pressed',String(qq));
+ $('linkBox').hidden=qq;
+ $('qqInlineBox').hidden=!qq;
+ $('submit').hidden=qq;
+ if(qq)$('qqInlineInput').focus();
+ else $('link').focus();
+}
+$('modeLink').onclick=()=>setInputMode('link');
+$('modeQQ').onclick=()=>setInputMode('qq');
+function pickQQPlaylist(id){
+ if(!/^[1-9][0-9]{0,19}$/.test(String(id||'')))return;
+ window.track&&window.track('qq_inline_pick');
+ const url='https://y.qq.com/n/ryqq/playlist/'+id;
+ $('link').value=url;
+ showDetected();
+ setInputMode('link');
+ load(url);
+}
+async function runQQInlineSearch(){
+ const q=$('qqInlineInput').value.trim();
+ const out=$('qqInlineOut');
+ if(!q){out.textContent='请输入公开歌单名称或数字 ID';return}
+ if(/^[1-9][0-9]{0,19}$/.test(q)){pickQQPlaylist(q);return}
+ $('qqInlineBtn').disabled=true;
+ out.textContent='正在搜索 QQ 公开歌单…';
+ try{
+  const {lists}=await (await post('/catalog',{platform:'qq',kind:'playlist',title:q})).json();
+  out.replaceChildren();
+  if(!lists.length){out.textContent='没查到同名公开歌单，换个关键词或填数字 ID 试试。';return}
+  out.append(el('small','点选即可直接导入：'));
+  for(const l of lists){
+   const b=btn(l.name+' · '+l.count+' 首 · ID '+l.id,()=>pickQQPlaylist(String(l.id)));
+   b.type='button';b.className='qqInlineItem';
+   out.append(b);
+  }
+ }catch(e){
+  out.textContent=e.message||'QQ 搜索暂不可用，可直接填数字 ID 或切回粘贴链接。';
+ }finally{
+  $('qqInlineBtn').disabled=false;
+ }
+}
+$('qqInlineBtn').onclick=runQQInlineSearch;
+$('qqInlineInput').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();runQQInlineSearch()}};
+window.importLink=()=>load($('link').value);
+window.searchQQInline=title=>{setInputMode('qq');$('qqInlineInput').value=title;runQQInlineSearch()};
+
+const bootInvite=ShareText.parseDuetInvite(location.search);
+if(bootInvite){
+ window.track&&window.track('invite_open');
+ activeInvite={...bootInvite,ready:false};
+ $('quickTarget').value='duet';
+ const banner=$('inviteBanner');
+ const drawBanner=(status,retry)=>{
+  banner.hidden=false;banner.replaceChildren();
+  const head=el('div','','inviteHead');
+  head.append(el('strong','✦ 好友邀你测「双人听歌契合度」'));
+  const cancel=btn('取消邀请',()=>{clearInviteState();if(!library.length)document.body.classList.remove('adding')});
+  cancel.type='button';cancel.className='inviteCancel';
+  head.append(cancel);
+  const body=el('small',status);
+  banner.append(head,body);
+  if(retry){
+   const rb=btn('重试加载好友歌单',retry);rb.type='button';rb.className='inviteRetry';
+   banner.append(rb);
+  }
+ };
+ const loadFriend=async()=>{
+  drawBanner('正在加载好友公开歌单…');
+  try{
+   const d=await fetchList(clean('',bootInvite),'好友歌单 · ');
+   if(!activeInvite)return;
+   if(library[0]?.platform==='demo')library=[];
+   add(d);
+   activeInvite.ready=true;
+   document.body.classList.add('adding');
+   drawBanner('好友歌单已就绪（'+d.count+' 首）· 粘贴你的歌单或点「搜 QQ 歌单」，立刻生成双人海报！');
+  }catch(e){
+   if(!activeInvite)return;
+   drawBanner('好友歌单暂时加载失败：'+e.message,loadFriend);
+  }
+ };
+ loadFriend();
+}

@@ -1,8 +1,9 @@
 """Mobile share text to a canonical public playlist. No arbitrary redirect fetches."""
+import json
 import re
 from urllib.error import HTTPError, URLError
-from urllib.parse import parse_qs, urljoin, urlsplit
-from urllib.request import HTTPRedirectHandler, build_opener
+from urllib.parse import parse_qs, unquote, urljoin, urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 BASE = {
     'netease':'https://music.163.com/playlist?id=',
@@ -15,7 +16,7 @@ BASE = {
 }
 HOSTS = {
     'netease':'music.163.com y.music.163.com m.music.163.com 163cn.tv 163cn.com',
-    'qq':'y.qq.com i.y.qq.com i2.y.qq.com c6.y.qq.com c.y.qq.com u.y.qq.com u6.y.qq.com',
+    'qq':'y.qq.com i.y.qq.com i2.y.qq.com c6.y.qq.com c.y.qq.com u.y.qq.com u6.y.qq.com music.qq.com',
     'qishui':'music.douyin.com qishui.douyin.com',
     'migu':'music.migu.cn app.c.nf.migu.cn',
     'bodian':'h5app.kuwo.cn bodian.kuwo.cn',
@@ -25,6 +26,12 @@ HOSTS = {
 PROVIDERS={host:name for name,hosts in HOSTS.items() for host in hosts.split()}
 TOKEN=r'[a-zA-Z0-9_-]{3,128}'
 URL=re.compile(r'https?://[^\s<>，。、；【】「」《》“”"（）\u200b\ufeff]+',re.I)
+DESKTOP_UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'
+QQ_DOWNLOAD_ERR='这是 QQ 音乐自动跳转后的下载页链接，歌单编号已在跳转时丢失。请不要在浏览器中打开，直接粘贴 App 分享文字；或点「QQ 音乐歌单查找」用歌单名/ID 导入。'
+QQ_HTML_URL=re.compile(r'https?://(?:[a-z0-9-]+\.)?(?:y|music)\.qq\.com/[^\s"\'<>]+',re.I)
+QQ_NESTED_KEYS=('scheme','android_schema','ios_scheme','source','url','surl','redirect','redirect_url','target_url')
+QQ_PLAYLIST_KEYS=('disstid','dissid','playlistId','playlist_id','tid')
+QQ_APP_ID='414603431'
 
 
 class ShareError(ValueError):
@@ -37,8 +44,15 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 def redirect(url):
+    req=Request(url,headers={'User-Agent':DESKTOP_UA})
     try:
-        with build_opener(NoRedirect).open(url,timeout=5):
+        with build_opener(NoRedirect).open(req,timeout=5) as resp:
+            u=urlsplit(url)
+            if resp.status==200 and u.netloc.lower() in ('c6.y.qq.com','c.y.qq.com'):
+                body=resp.read(16384).decode('utf8','ignore')
+                m=QQ_HTML_URL.search(body)
+                if m:
+                    return m.group(0).replace('&amp;','&')
             raise ShareError('短链没有跳转，请在 App 内重新分享公开歌单或使用完整链接。')
     except HTTPError as exc:
         with exc:
@@ -60,16 +74,151 @@ def _id(query,*keys):
     raise ShareError('歌单编号缺失或重复，请重新复制分享链接。')
 
 
+def _is_qq_app_store(u,q):
+    host=u.netloc.lower()
+    path=u.path.lower()
+    if host=='a.app.qq.com':
+        if 'com.tencent.qqmusic' in q.get('pkgname',[]):
+            return True
+        return any('qqmusic://' in v.lower() for vals in q.values() for v in vals)
+    if host=='apps.apple.com' and QQ_APP_ID in path:
+        return True
+    return False
+
+
+def _is_qq_download(u):
+    host=u.netloc.lower()
+    path=u.path.lower()
+    if host=='music.qq.com' and ('/unilink/' in path or '/download' in path):
+        return True
+    if host in ('y.qq.com','i.y.qq.com','i2.y.qq.com') and ('/download' in path or path.startswith('/m/client/intro')):
+        return True
+    return False
+
+
+def _valid_pid(val):
+    s=str(val)
+    return s if s.strip('0') and re.fullmatch('[0-9]{1,20}',s) else None
+
+
+def _qq_try_id(query,*keys):
+    values=[v for k in keys for v in query.get(k,[])]
+    if not values:
+        return None
+    if len(values)==1 and _valid_pid(values[0]):
+        return values[0]
+    raise ShareError('歌单编号缺失或重复，请重新复制分享链接。')
+
+
+def _qq_extract_playlist(link,depth=0):
+    if depth>2 or not isinstance(link,str):
+        return None
+    text=link.strip().replace('&amp;','&')
+    u=urlsplit(text)
+    scheme=u.scheme.lower()
+    host=u.netloc.lower()
+    path=u.path.rstrip('/')
+    q=parse_qs(u.query,keep_blank_values=True,max_num_fields=100)
+    if scheme=='qqmusic' and host=='qq.com':
+        low_path=path.lower()
+        is_pl=any(p in low_path for p in ('/ui/gedan','/media/playsonglist','/ui/playlist','/details/playlist'))
+        is_non_pl=any(p in low_path for p in ('/song','/album','/mv','/singer','/artist','/radio')) and not is_pl
+        if is_non_pl:
+            return None
+        pid=_qq_try_id(q,*QQ_PLAYLIST_KEYS)
+        if pid:
+            return 'qq',pid
+        if is_pl:
+            pid=_qq_try_id(q,'id')
+            if pid:
+                return 'qq',pid
+        for raw_p in q.get('p',[]):
+            if len(raw_p)>2048:
+                continue
+            try:
+                data=json.loads(raw_p)
+            except (ValueError,TypeError):
+                try:
+                    data=json.loads(unquote(raw_p))
+                except (ValueError,TypeError):
+                    data=None
+            if isinstance(data,dict):
+                for k in QQ_PLAYLIST_KEYS:
+                    if k in data:
+                        p=_valid_pid(data[k])
+                        if p:
+                            return 'qq',p
+                if (is_pl or str(data.get('type','')).lower() in ('playlist','gedan','taoge','diss')) and 'id' in data:
+                    p=_valid_pid(data['id'])
+                    if p:
+                        return 'qq',p
+                for k in ('url','source','content'):
+                    if isinstance(data.get(k),str):
+                        found=_qq_extract_playlist(data[k],depth+1)
+                        if found:
+                            return found
+        for k in QQ_NESTED_KEYS:
+            for val in q.get(k,[]):
+                candidate=val if '://' in val else unquote(val)
+                if '://' in candidate:
+                    found=_qq_extract_playlist(candidate,depth+1)
+                    if found:
+                        return found
+        return None
+    if scheme not in ('https','http'):
+        return None
+    if host=='apps.apple.com' and QQ_APP_ID in path.lower():
+        raise ShareError(QQ_DOWNLOAD_ERR)
+    if _is_qq_app_store(u,q) or _is_qq_download(u):
+        pid=_qq_try_id(q,*QQ_PLAYLIST_KEYS)
+        if pid:
+            return 'qq',pid
+        raw_ids=q.get('id',[])
+        if len(raw_ids)==1 and _valid_pid(raw_ids[0]) and raw_ids[0]!=QQ_APP_ID:
+            return 'qq',raw_ids[0]
+        for k in QQ_NESTED_KEYS:
+            for val in q.get(k,[]):
+                candidate=val if '://' in val else unquote(val)
+                if '://' in candidate:
+                    found=_qq_extract_playlist(candidate,depth+1)
+                    if found:
+                        return found
+        raise ShareError(QQ_DOWNLOAD_ERR)
+    if host not in HOSTS['qq'].split():
+        return None
+    m=re.fullmatch(r'/n/(?:ryqq(?:_v2)?|yqq)/playlist/([0-9]{1,20})(?:\.html)?',path)
+    if m:
+        return 'qq',m[1]
+    if re.fullmatch(r'/n3/(?:[^/]+/)*details/(?:playlist|taoge)\.html',path):
+        return 'qq',_id(q,'id',*QQ_PLAYLIST_KEYS)
+    if re.fullmatch(r'/(?:n2?/m/share/(?:details/)?(?:taoge|playlist)\.html|v8/playsquare/(?:playlist|taoge)\.html|n/ryqq(?:_v2)?/playlist)',path):
+        return 'qq',_id(q,'id',*QQ_PLAYLIST_KEYS)
+    return None
+
+
 def parse(link,follow=redirect):
     if not isinstance(link,str) or len(link)>4096 or any(ord(c)<32 for c in link):
         raise ShareError('链接无效。')
     provider=None
     visited=set()
     for _ in range(5):
-        u=urlsplit(link.strip().replace('&amp;','&'))
+        cleaned=link.strip().replace('&amp;','&')
+        u=urlsplit(cleaned)
+        scheme=u.scheme.lower()
         host=u.netloc.lower()
+        q=parse_qs(u.query,keep_blank_values=True,max_num_fields=100)
+        if scheme=='qqmusic' and host=='qq.com' and provider in (None,'qq'):
+            found=_qq_extract_playlist(cleaned)
+            if found:
+                return found
+            raise ShareError('未识别到歌单，请分享整个公开歌单，单曲和专辑暂不支持。')
+        if scheme in ('https','http') and provider in (None,'qq') and _is_qq_app_store(u,q):
+            found=_qq_extract_playlist(cleaned)
+            if found:
+                return found
+            raise ShareError(QQ_DOWNLOAD_ERR)
         name=PROVIDERS.get(host)
-        if not name or u.scheme not in ('https','http') or (provider and provider!=name):
+        if not name or scheme not in ('https','http') or (provider and provider!=name):
             raise ShareError('仅支持已接入音乐平台的公开歌单链接。')
         provider=name
         if u.path in ('','/','/v5/','/v5') and u.fragment.startswith('/'):
@@ -84,10 +233,9 @@ def parse(link,follow=redirect):
             elif path in ('/playlist','/m/playlist','/m/playlist/detail'):
                 return name,_id(q,'id')
         elif name=='qq':
-            m=re.fullmatch(r'/n/(?:ryqq(?:_v2)?|yqq)/playlist/([0-9]{1,20})(?:\.html)?',path)
-            if m:return name,m[1]
-            if re.fullmatch(r'/(?:n2?/m/share/(?:details/)?(?:taoge|playlist)\.html|v8/playsquare/(?:playlist|taoge)\.html|n/ryqq(?:_v2)?/playlist)',path):
-                return name,_id(q,'id','disstid','dissid','playlistId')
+            found=_qq_extract_playlist(cleaned)
+            if found:
+                return found
             if path=='/base/fcgi-bin/u' and len(q.get('__',[]))==1 and re.fullmatch(TOKEN,q['__'][0]):
                 short=path+'?__='+q['__'][0]
         elif name=='qishui':

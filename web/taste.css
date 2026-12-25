@@ -10,10 +10,24 @@ body.tasting main{max-width:990px}
 .readout{padding:24px;background:white;border-radius:20px;overflow:hidden}
 .readout p{margin-bottom:12px;font-size:15px;overflow-wrap:anywhere}
 .readout select{background:#f1f5f3;width:100%;padding:12px}
-.styles,.saveRow{display:flex;gap:9px;margin:14px 0}
+.styles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.styles select{min-width:0;padding:10px 6px;font-size:13px}
+.saveRow{display:flex;gap:9px;margin:14px 0}
+.tasteTags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.tasteTags span{font-size:12px;font-weight:600;color:#086e5d;background:#e4f5ec;border:1px solid #cbe9dd;border-radius:999px;padding:3px 10px}
+.langBar{display:flex;height:10px;border-radius:999px;overflow:hidden;gap:2px;margin:6px 0}
+.langBar span{display:block;height:100%}
+#tasteLang h3{margin-top:12px}
+#tasteHighlights small{margin:4px 0}
+.duetBridge{margin-top:12px;padding:10px 12px;border-radius:12px;background:#f4f9f7;border:1px solid #dcebe5}
+.duetBridge strong{display:block;margin-top:0!important;font-size:13px;color:#086e5d}
+.duetBridge small{margin:5px 0!important}
 .saveRow button{flex:1;font-weight:600;padding:13px 5px;background:#def2eb;color:#086e5d}
 .saveRow .primary{background:#08775f;color:white}
-#copyTaste{margin:auto;color:#166d61;padding:4px 12px}
+.shareTools{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:2px}
+.shareTools #copyTaste{margin:0;color:#166d61;padding:6px 12px}
+#inviteDuet{color:#7a4f1b;background:#fff4df;border:1px solid #f0d7a7;padding:6px 12px;font-weight:600;border-radius:12px}
+#inviteDuet:hover{background:#ffebd0}
 .readout details{border-top:1px solid #dae7e4;margin-top:18px;padding-top:16px}
 .readout label{font-size:13px;cursor:pointer}
 .readout input{accent-color:#06755e}
@@ -37,3 +51,14 @@ body.tasting main{max-width:990px}
 #taste .bar{margin-top:5px}
 #tasteStart{margin-top:8px}
 }
+#tasteModes,#tastePair{display:flex;align-items:center;justify-content:center;gap:8px;margin:10px auto}
+#tasteModes{max-width:380px;background:#e4eeea;padding:4px;border-radius:16px}
+#tasteModes button{flex:1;color:#166d5d}
+#tasteModes button[aria-pressed=true]{background:white;box-shadow:0 2px 5px #11343312;font-weight:700}
+#tastePair{max-width:660px}
+#tastePair select{flex:1;min-width:0;background:white;border:1px solid #dce9e3;font-size:14px}
+#duetDemo{margin:3px auto;color:#86603c;font-size:14px}
+.working #duetDemo{display:none}
+#duetFacts p{margin:7px 0;font-size:14px}
+#duetFacts strong{display:block;margin-top:12px}
+@media(max-width:800px){.tasting .visual{width:min(100%,33vh)}#tasteModes,#tastePair{margin:5px auto}#tasteModes button,#tastePair select{padding:8px 5px;font-size:13px}}

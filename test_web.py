@@ -29,7 +29,29 @@ class WebTest(unittest.TestCase):
         self.assertEqual(self.post('x'*9000).status_code,413)
         self.assertEqual(self.c.get('/jobs/invalid').status_code,404)
         self.assertEqual(self.c.get('/healthz').json()['browser'],False)
+        self.assertEqual(self.c.get('/healthz').json()['version'],'1.0')
         self.assertEqual(self.post('https://www.kugou.com/yy/special/single/123.html').status_code,503)
+
+    def test_event_and_stats(self):
+        headers={'origin':'https://songs.example'}
+        self.assertEqual(self.c.post('/event',json={'name':'invalid_evt'},headers=headers).status_code,400)
+        self.assertEqual(self.c.post('/event',json={'name':'poster_solo'},headers=headers).status_code,204)
+        self.assertEqual(self.c.post('/event',json={'name':'invite_duet'},headers=headers).status_code,204)
+        # /stats is hidden (404) without configured STATS_TOKEN
+        self.assertEqual(self.c.get('/stats').status_code,404)
+        with patch.dict(os.environ,STATS_TOKEN='secret-token-123'):
+            self.assertEqual(self.c.get('/stats').status_code,404)
+            self.assertEqual(self.c.get('/stats',headers={'x-stats-token':'wrong'}).status_code,404)
+            res=self.c.get('/stats',headers={'x-stats-token':'secret-token-123'})
+            self.assertEqual(res.status_code,200)
+            totals=res.json()['totals']
+            self.assertEqual(totals['poster_solo'],1)
+            self.assertEqual(totals['invite_duet'],1)
+        # Verify /event rate bucket is isolated from /resolve POST limit
+        with patch('server.time.time',return_value=9000):
+            for _ in range(15):
+                self.assertEqual(self.c.post('/event',json={'name':'poster_save'},headers=headers).status_code,204)
+            self.assertEqual(self.post(headers=headers).status_code,202)
 
     def test_catalog(self):
         with patch('catalog.search', return_value=[{'title':'A'}]) as lookup:
@@ -85,6 +107,7 @@ class TaskTest(unittest.IsolatedAsyncioTestCase):
             await j.run_one(0)
             self.assertEqual(worker.call_count,2)
         self.assertEqual(j.get(token)['state'],'ready')
+        self.assertEqual(j.summary(7)['totals'].get('resolve_ok:netease'),1)
         self.assertEqual(j.submit('netease','123',LINK),token)
         j.db.execute("UPDATE jobs SET expires=0")
         j.clean()

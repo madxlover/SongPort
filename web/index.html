@@ -4,12 +4,15 @@
 <section id="hero">
 <div class="poster"><div class="eyebrow">SONGPORT　/　歌单港</div><h1>换个平台，<br>带上你的歌单。</h1></div>
 <div class="intro"><h2>读懂你的歌单</h2><p>生成专属品味海报，或选择迁移和整理。</p>
-<form><div class="bar"><label for="link">1　歌单链接</label><button type="button" id="howLink">怎么获取？</button><button id="pick" disabled type="button">选文件</button><button id="paste" type="button">粘贴</button></div>
+<div id="inviteBanner" hidden></div>
+<form><div id="inputMode" role="tablist"><button type="button" id="modeLink" aria-pressed="true">粘贴链接</button><button type="button" id="modeQQ" aria-pressed="false">搜 QQ 歌单</button></div>
+<div id="linkBox"><div class="bar"><label for="link">1　歌单链接</label><button type="button" id="howLink">怎么获取？</button><button id="pick" disabled type="button">选文件</button><button id="paste" type="button">粘贴</button></div>
 <input hidden type="file" multiple id="files" accept=".txt,.xlsx,.json,.csv">
-<div id="linkSteps">在音乐 App 打开歌单 → 分享 → 复制链接<button id="qqHelp" type="button">QQ 音乐找不到复制链接？</button></div><textarea aria-describedby="linkSteps detected" id="link" rows="2" required placeholder="回到这里粘贴整段分享文字，不用删字"></textarea><div id="detected" role="status"></div>
-<div id="quick"><label for="quickTarget">2　选择用途</label><select id="quickTarget" aria-label="导入后前往"><option value="taste">分析听歌性格 · 生成海报</option><option value="auto">导入后再选</option><option value="apple">Apple Music</option><option value="qq">QQ 音乐</option><option value="netease">网易云音乐</option><option value="spotify">Spotify</option><option value="library">只整理和导出</option></select></div>
+<div id="linkSteps">在音乐 App 打开歌单 → 分享 → 复制链接<button id="qqHelp" type="button">QQ 音乐跳下载页 / 找不到链接？</button></div><textarea aria-describedby="linkSteps detected" id="link" rows="2" placeholder="回到这里粘贴整段分享文字，不用删字（也支持纯数字 ID）"></textarea><div id="detected" role="status"></div><div id="smartHint"></div></div>
+<div id="qqInlineBox" hidden><div class="qqInlineRow"><input id="qqInlineInput" type="search" maxlength="160" placeholder="输入 QQ 公开歌单名或数字 ID"><button type="button" id="qqInlineBtn" class="primary">查找</button></div><small class="qqInlineNote">免复制链接、不跳下载页，直接搜 QQ 公开歌单或填数字 ID。</small><div id="qqInlineOut" role="status"></div></div>
+<div id="quick"><label for="quickTarget">2　选择用途</label><select id="quickTarget" aria-label="导入后前往"><option value="taste">分析听歌性格 · 生成海报</option><option value="duet">双人听歌契合度 · 导入两份歌单</option><option value="auto">导入后再选</option><option value="apple">Apple Music</option><option value="qq">QQ 音乐</option><option value="netease">网易云音乐</option><option value="spotify">Spotify</option><option value="library">只整理和导出</option></select></div>
 <button class="primary" id="submit" disabled>下一步　→</button></form>
-<button id="tasteStart" disabled>✦　先看看品味海报</button><button id="try">没有链接？用示例体验合并和对比</button>
+<button id="tasteStart" disabled>✦　先看看品味海报</button><button id="duetDemo" disabled>双人契合度体验 →</button><button id="try">没有链接？用示例体验合并和对比</button>
 <progress hidden id="progress" aria-label="解析进度"></progress><div id="message" role="status"></div></div>
 </section>
 <div id="platforms"><small>支持导入</small></div>
@@ -48,19 +51,28 @@
 </section>
 <section id="taste" hidden>
 <div class="bar"><button id="tasteBack">← 返回歌单</button><button id="ownList">换成我的歌单 →</button></div>
+<div id="tasteModes"><button id="singleMode">单人品味</button><button id="doubleMode">双人契合度</button></div>
+<div id="tastePair" hidden><select id="duetA" aria-label="第一份歌单"></select><span>×</span><select id="duetB" aria-label="第二份歌单"></select></div>
 <div class="tasteGrid">
 <div class="visual"><img id="posterImage" alt="生成中"><small>可长按图片保存 · 分享前请检查内容</small></div>
-<section class="readout"><div class="eyebrow">SONGPORT　/　我的听歌性格</div>
+<section class="readout"><div class="eyebrow" id="tasteCaption">SONGPORT　/　我的听歌性格</div>
 <h1 id="tasteTitle"></h1><p id="tasteWhy"></p>
 <select id="tasteList" aria-label="选择分析歌单"></select><small id="tasteStatus"></small>
-<div class="styles"><select id="palette" aria-label="海报配色"><option value="0">暮色星港</option><option value="1">翡翠海湾</option><option value="2">落日珊瑚</option></select><select id="ratio" aria-label="海报尺寸"><option value="portrait">小红书 · 3:4</option><option value="square">朋友圈 · 1:1</option></select></div>
-<label><input type="checkbox" id="artistOpt"> 在海报展示最常出现的艺人</label>
+<div class="styles"><select id="posterStyle" aria-label="海报版式"><option value="voyage">星港插画</option><option value="vinyl">黑胶票根</option><option value="receipt">档案报告</option></select><select id="palette" aria-label="海报配色"><option value="0">暮色星港</option><option value="1">翡翠海湾</option><option value="2">落日珊瑚</option><option value="3">午夜黑胶</option></select><select id="ratio" aria-label="海报尺寸"><option value="portrait">小红书 · 3:4</option><option value="square">朋友圈 · 1:1</option></select></div>
+<label><input type="checkbox" id="artistOpt"> <span id="optText">在海报展示最常出现的艺人</span></label>
 <div class="saveRow"><button id="savePoster">保存高清图</button><button class="primary" id="sharePoster">分享海报 ↗</button></div>
-<button id="copyTaste">复制分享文案</button>
-<details open><summary>这份歌单透露了什么？</summary>
-<div id="tasteBars"></div><h3>常见艺人</h3><p id="tasteArtists"></p><small id="tasteDuration"></small>
-<small>按歌名与署名艺人统计收藏，版本词来自标题和专辑，可能有误。至少 8 首才生成趣味性格标签。结果不代表播放历史或心理测评。</small></details>
-</section></div></section><footer>SongPort　·　V0.9 <span>只整理歌单信息，不下载音乐</span></footer>
+<div class="shareTools"><button id="copyTaste">复制分享文案</button><button id="inviteDuet" type="button">邀请好友测契合度 ↗</button></div>
+<details open id="soloStats"><summary>这份歌单透露了什么？</summary>
+<div id="tasteTags" class="tasteTags"></div>
+<div id="tasteBars"></div>
+<div id="tasteLang"></div>
+<h3>常见艺人</h3><p id="tasteArtists"></p>
+<div id="tasteHighlights"></div>
+<small id="tasteDuration"></small>
+<small>按歌名与署名艺人统计收藏，语种与版本词基于标题和专辑启发式估计，可能有误。至少 8 首才生成趣味性格标签。结果不代表播放历史或心理测评。</small></details>
+<details open id="duetStats" hidden><summary>你们的交集</summary><div id="duetTags" class="tasteTags"></div><div id="duetFacts"></div>
+<small>去重后，共同曲目和艺人分别按「交集数量 × 2 ÷ 两边数量之和」计算，曲目占 60%，艺人占 40%。同名同艺人按同一首统计。仅供娱乐，不能判断人际关系。</small></details>
+</section></div></section><footer>SongPort　·　V1.0 <span>只整理公开歌单信息，不下载音频</span><button type="button" id="privacyBtn">隐私与免责</button></footer>
 </main>
 <dialog><div class="bar"><h2 id="modalTitle"></h2><button id="close" aria-label="关闭">×</button></div><div id="content"></div></dialog><div id="toast" role="status" hidden></div>
 <script src="/engine.js"></script><script src="/files.js"></script><script src="/bridge.js"></script><script src="/shares.js"></script><script src="/app.js"></script><script src="/handoff.js"></script><script src="/apple.js"></script><script src="/taste.js"></script><script src="/poster.js"></script><script src="/taste-ui.js"></script></html>
